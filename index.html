@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEV | Plataforma Educativa Virtual</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fa;
+            color: #26364a;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .logo span {
+            color: #79c6f5;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #17365d, #2875b8);
+            color: white;
+            text-align: center;
+            padding: 85px 20px;
+        }
+
+        .hero h1 {
+            font-size: 38px;
+            margin-bottom: 18px;
+        }
+
+        .hero p {
+            font-size: 17px;
+            line-height: 1.7;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #ffffff;
+            color: #17365d;
+            padding: 13px 25px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 25px;
+        }
+
+        .section {
+            padding: 55px 7%;
+            text-align: center;
+        }
+
+        .section h2 {
+            color: #17365d;
+            margin-bottom: 15px;
+        }
+
+        .section-description {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(220px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px 20px;
+            border-radius: 10px;
+            border: 1px solid #e1e8f0;
+            box-shadow: 0 3px 12px #17365d10;
+        }
+
+        .card .icon {
+            font-size: 35px;
+            margin-bottom: 15px;
+        }
+
+        .card h3 {
+            color: #2875b8;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: #64748b;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .about {
+            background: #e7eef6;
+            padding: 45px 10%;
+            text-align: center;
+        }
+
+        footer {
+            background: #17365d;
+            color: white;
+            text-align: center;
+            padding: 25px;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                justify-content: center;
+            }
+
+            nav {
+                text-align: center;
+            }
+
+            nav a {
+                display: inline-block;
+                margin: 7px;
+            }
+
+            .hero h1 {
+                font-size: 29px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">PEV <span>●</span></div>
+
+        <nav>
+            <a href="#inicio">Inicio</a>
+            <a href="#servicios">Servicios</a>
+            <a href="#nosotros">Nosotros</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="hero" id="inicio">
+            <h1>Plataforma Educativa Virtual</h1>
+
+            <p>
+                Un espacio digital diseñado para facilitar
+                el aprendizaje, la enseñanza y la comunicación
+                entre estudiantes y docentes.
+            </p>
+
+            <a href="#servicios" class="btn">
+                Conocer la plataforma
+            </a>
+        </section>
+
+        <section class="section" id="servicios">
+
+            <h2>Nuestros servicios</h2>
+
+            <p class="section-description">
+                Herramientas para una educación organizada,
+                moderna y accesible.
+            </p>
+
+            <div class="cards">
+
+                <div class="card">
+                    <div class="icon">📚</div>
+                    <h3>Cursos virtuales</h3>
+                    <p>
+                        Accede a las asignaturas y consulta
+                        los contenidos educativos.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="icon">📝</div>
+                    <h3>Actividades</h3>
+                    <p>
+                        Consulta instrucciones y realiza
+                        tus actividades académicas.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="icon">📊</div>
+                    <h3>Calificaciones</h3>
+                    <p>
+                        Consulta los resultados y el
+                        seguimiento de tu aprendizaje.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="icon">👨‍🏫</div>
+                    <h3>Docentes</h3>
+                    <p>
+                        Organiza cursos, publica recursos
+                        y gestiona actividades.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="about" id="nosotros">
+            <h2>Educación sin barreras</h2>
+
+            <p>
+                PEV busca integrar la tecnología
+                al proceso educativo mediante
+                herramientas digitales sencillas
+                y accesibles.
+            </p>
+        </section>
+
+    </main>
+
+    <footer>
+        <strong>PEV - Plataforma Educativa Virtual</strong>
+        <p>Entorno Virtual de Aprendizaje</p>
+        <p>Proyecto educativo 2026</p>
+    </footer>
+
+</body>
+</html>
