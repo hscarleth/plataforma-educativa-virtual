@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Panel Principal | PEV</title>
+
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- MENU LATERAL -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <h2>PEV <span>●</span></h2>
+            <p>PLATAFORMA EDUCATIVA VIRTUAL</p>
+        </div>
+
+        <p class="menu-title">Menú principal</p>
+
+        <ul class="menu">
+            <li><a href="#inicio" class="active">🏠 Inicio</a></li>
+            <li><a href="#cursos">📚 Mis cursos</a></li>
+            <li><a href="#actividades">📝 Actividades</a></li>
+            <li><a href="#calificaciones">📊 Calificaciones</a></li>
+            <li><a href="#calendario">📅 Calendario</a></li>
+            <li><a href="#anuncios">📢 Anuncios</a></li>
+        </ul>
+
+        <p class="menu-title">Mi cuenta</p>
+
+        <ul class="menu">
+            <li><a href="#perfil">👤 Mi perfil</a></li>
+            <li><a href="index.html">↩ Página principal</a></li>
+        </ul>
+
+    </aside>
+
+
+    <!-- CONTENIDO PRINCIPAL -->
+
+    <main class="main">
+
+        <!-- ENCABEZADO -->
+
+        <header class="topbar">
+
+            <h2>Panel de estudiante</h2>
+
+            <div class="user">
+
+                <div class="avatar">ES</div>
+
+                <div class="user-info">
+                    <strong>Estudiante de prueba</strong>
+                    <small>Estudiante</small>
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- CONTENIDO -->
+
+        <div class="content" id="inicio">
+
+            <section class="welcome">
+
+                <h1>¡Bienvenido a PEV!</h1>
+
+                <p>
+                    Este es tu espacio académico.
+                    Aquí podrás organizar tus actividades
+                    y consultar tus cursos.
+                </p>
+
+            </section>
+
+
+            <!-- ESTADISTICAS -->
+
+            <section class="stats">
+
+                <article class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="number">04</div>
+                    <p>Cursos inscritos</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="number">03</div>
+                    <p>Tareas pendientes</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="number">08</div>
+                    <p>Actividades realizadas</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon">📢</div>
+                    <div class="number">02</div>
+                    <p>Avisos nuevos</p>
+                </article>
+
+            </section>
+
+
+            <!-- CURSOS -->
+
+            <section id="cursos">
+
+                <div class="section-title">
+                    <h2>Mis asignaturas</h2>
+                </div>
+
+                <div class="courses">
+
+                    <article class="course">
+                        <div class="course-icon">🔬</div>
+                        <h3>Biología</h3>
+                        <p>Materiales y contenidos educativos.</p>
+                    </article>
+
+                    <article class="course">
+                        <div class="course-icon">📐</div>
+                        <h3>Matemáticas</h3>
+                        <p>Ejercicios y actividades académicas.</p>
+                    </article>
+
+                    <article class="course">
+                        <div class="course-icon">⚛️</div>
+                        <h3>Física</h3>
+                        <p>Estudio de fenómenos físicos.</p>
+                    </article>
+
+                    <article class="course">
+                        <div class="course-icon">💻</div>
+                        <h3>Informática</h3>
+                        <p>Aprendizaje de tecnología digital.</p>
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- ACTIVIDADES Y ANUNCIOS -->
+
+            <div class="bottom-grid">
+
+                <section class="panel" id="actividades">
+
+                    <h3>📝 Próximas actividades</h3>
+
+                    <div class="activity">
+                        <strong>Actividad de Matemáticas</strong>
+                        <small>Fecha: 05 de diciembre</small>
+                        <br>
+                        <span class="status">Pendiente</span>
+                    </div>
+
+                    <div class="activity">
+                        <strong>Trabajo de Biología</strong>
+                        <small>Fecha: 08 de diciembre</small>
+                        <br>
+                        <span class="status">Pendiente</span>
+                    </div>
+
+                    <div class="activity">
+                        <strong>Cuestionario de Física</strong>
+                        <small>Fecha: 10 de diciembre</small>
+                        <br>
+                        <span class="status">Pendiente</span>
+                    </div>
+
+                </section>
+
+
+                <section class="panel" id="anuncios">
+
+                    <h3>📢 Anuncios institucionales</h3>
+
+                    <div class="notice">
+                        <strong>Bienvenidos a PEV</strong>
+                        <small>
+                            Consulta tus asignaturas y
+                            actividades desde esta plataforma.
+                        </small>
+                    </div>
+
+                    <div class="notice">
+                        <strong>Información académica</strong>
+                        <small>
+                            Revisa periódicamente los avisos
+                            publicados por tus docentes.
+                        </small>
+                    </div>
+
+                </section>
+
+            </div>
+
+
+            <!-- ESPACIOS DE FUTURAS FUNCIONES -->
+
+            <div id="calificaciones"></div>
+            <div id="calendario"></div>
+            <div id="perfil"></div>
+
+        </div>
+
+
+        <footer class="footer">
+            PEV - Plataforma Educativa Virtual
+            <br>
+            Entorno Virtual de Aprendizaje
+            <br>
+            Proyecto educativo 2026
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
