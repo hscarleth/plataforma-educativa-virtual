@@ -1,8 +1,9 @@
 
-const PEV_URL = https://yodkujtoavvtcnahwqbq.supabase.co;
-const PEV_KEY = sb_publishable_EN2_evYdirS_22HgMk4paQ_Evvbbson
+const PEV_URL = "PEGA_AQUI_TU_PROJECT_URL";
+const PEV_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
 
 window.pevSupabase = window.supabase.createClient(
     PEV_URL,
     PEV_KEY
 );
+
