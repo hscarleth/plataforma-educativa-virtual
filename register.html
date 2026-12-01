@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro | PEV</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #eef5fb;
+            padding: 20px;
+        }
+
+        .registro {
+            background: white;
+            width: 100%;
+            max-width: 420px;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px #00000015;
+        }
+
+        h1 {
+            color: #12345a;
+            text-align: center;
+        }
+
+        p {
+            text-align: center;
+            color: #607080;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            color: #12345a;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #ccd6e0;
+            border-radius: 7px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 13px;
+            border: none;
+            border-radius: 7px;
+            background: #1769aa;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #12345a;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .enlace {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        a {
+            color: #1769aa;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="registro">
+        <h1>Crear cuenta</h1>
+        <p>Plataforma Educativa Virtual - PEV</p>
+
+        <form id="registerForm">
+            <label for="fullName">Nombre completo</label>
+            <input
+                type="text"
+                id="fullName"
+                required
+                placeholder="Escribe tu nombre"
+            >
+
+            <label for="email">Correo electrónico</label>
+            <input
+                type="email"
+                id="email"
+                required
+                placeholder="ejemplo@correo.com"
+            >
+
+            <label for="password">Contraseña</label>
+            <input
+                type="password"
+                id="password"
+                minlength="8"
+                required
+                placeholder="Mínimo 8 caracteres"
+            >
+
+            <button type="submit">Registrarme</button>
+        </form>
+
+        <p id="message" role="status"></p>
+
+        <div class="enlace">
+            ¿Ya tienes una cuenta?
+            <a href="login.html">Iniciar sesión</a>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+</body>
+</html>
