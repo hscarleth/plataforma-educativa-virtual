@@ -1,6 +1,6 @@
 
-const PEV_URL = "TU_PROJECT_URL";
-const PEV_KEY = "TU_PUBLISHABLE_KEY";
+const PEV_URL = "sb_publishable_EN2_evYdirS_22HgMk4paQ_Evvbbson";
+const PEV_KEY = "https://yodkujtoavvtcnahwqbq.supabase.co";
 
 window.pevSupabase = window.supabase.createClient(
     PEV_URL,
