@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crear cursos | PEV</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #19324d;
+}
+
+header {
+    background: #123d70;
+    color: white;
+    padding: 22px 8%;
+}
+
+header h1 {
+    margin: 0;
+}
+
+main {
+    max-width: 850px;
+    margin: 35px auto;
+    padding: 25px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 3px 15px #00000010;
+    margin-bottom: 22px;
+}
+
+h2 {
+    color: #174b80;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 16px 0 7px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button {
+    background: #1764a5;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 12px 18px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+button:hover {
+    background: #104b80;
+}
+
+.module {
+    background: #eef5fb;
+    padding: 13px;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+
+#preview {
+    max-width: 100%;
+    display: none;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>PEV | Plataforma Educativa Virtual</h1>
+    <p>Administración de cursos</p>
+</header>
+
+<main>
+
+<div class="card">
+    <h2>Crear nuevo curso</h2>
+    <p>Completa la información del curso educativo.</p>
+
+    <form id="courseForm">
+
+        <label>Nombre del curso</label>
+        <input id="title" required
+        placeholder="Ej. Fundamentos de informática">
+
+        <label>Descripción del curso</label>
+        <textarea id="description" required
+        placeholder="Describe el contenido del curso"></textarea>
+
+        <label>Imagen de portada</label>
+        <input type="file" id="cover"
+        accept="image/*">
+
+        <img id="preview" alt="Vista previa de portada">
+
+        <label>Nombre del docente</label>
+        <input id="teacher" required
+        placeholder="Nombre del docente">
+
+        <h2>Módulos o unidades</h2>
+
+        <div id="modules">
+            <div class="module">
+                <label>Módulo 1</label>
+                <input class="module-title" required
+                placeholder="Nombre del módulo 1">
+            </div>
+        </div>
+
+        <button type="button" id="addModule">
+            + Agregar módulo
+        </button>
+
+        <br>
+
+        <button type="submit">
+            Vista previa del curso
+        </button>
+
+        <p id="message" aria-live="polite"></p>
+
+    </form>
+</div>
+
+<div class="card" id="coursePreview" hidden>
+    <h2>Vista previa</h2>
+    <h3 id="showTitle"></h3>
+    <p id="showDescription"></p>
+    <p id="showTeacher"></p>
+    <ul id="showModules"></ul>
+    <p>Estado: Borrador de demostración</p>
+</div>
+
+</main>
+
+<script>
+const modules = document.getElementById("modules");
+const cover = document.getElementById("cover");
+const preview = document.getElementById("preview");
+
+let moduleCount = 1;
+let imageUrl = null;
+
+document.getElementById("addModule")
+.addEventListener("click", function() {
+
+    moduleCount++;
+
+    const div = document.createElement("div");
+    div.className = "module";
+
+    const label = document.createElement("label");
+    label.textContent = "Módulo " + moduleCount;
+
+    const input = document.createElement("input");
+    input.className = "module-title";
+    input.placeholder = "Nombre del módulo";
+    input.required = true;
+
+    div.append(label, input);
+    modules.appendChild(div);
+});
+
+cover.addEventListener("change", function() {
+
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = null;
+
+    const file = cover.files[0];
+
+    if (!file) {
+        preview.style.display = "none";
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        cover.value = "";
+        alert("Selecciona un archivo de imagen.");
+        preview.style.display = "none";
+        return;
+    }
+
+    imageUrl = URL.createObjectURL(file);
+    preview.src = imageUrl;
+    preview.style.display = "block";
+});
+
+document.getElementById("courseForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const title = document.getElementById("title").value;
+    const description =
+        document.getElementById("description").value;
+    const teacher = document.getElementById("teacher").value;
+
+    const moduleTitles = [
+        ...document.querySelectorAll(".module-title")
+    ].map(input => input.value.trim());
+
+    if (moduleTitles.some(name => !name)) {
+        document.getElementById("message").textContent =
+            "Completa todos los módulos.";
+        return;
+    }
+
+    document.getElementById("showTitle").textContent = title;
+    document.getElementById("showDescription").textContent =
+        description;
+    document.getElementById("showTeacher").textContent =
+        "Docente: " + teacher;
+
+    const list = document.getElementById("showModules");
+    list.replaceChildren();
+
+    moduleTitles.forEach(name => {
+        const item = document.createElement("li");
+        item.textContent = name;
+        list.appendChild(item);
+    });
+
+    document.getElementById("coursePreview").hidden = false;
+    document.getElementById("message").textContent =
+        "Vista previa generada correctamente.";
+});
+</script>
+
+</body>
+</html>
