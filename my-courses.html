@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis cursos | PEV</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #19324d;
+}
+header {
+    background: #123d70;
+    color: white;
+    padding: 22px 8%;
+}
+main {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 20px;
+}
+.card {
+    background: white;
+    padding: 22px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000010;
+}
+h2 { color: #174b80; }
+button {
+    background: #1764a5;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 16px;
+    cursor: pointer;
+}
+.module {
+    background: #eef5fb;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 7px;
+}
+#message { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>PEV | Plataforma Educativa Virtual</h1>
+    <p>Catálogo de cursos</p>
+</header>
+
+<main>
+    <h2>Mis cursos disponibles</h2>
+    <p id="message">Cargando cursos...</p>
+    <section id="courseList"></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+async function loadCourses() {
+    const db = window.pevSupabase;
+    const message = document.getElementById("message");
+    const list = document.getElementById("courseList");
+
+    if (!db || !db.auth) {
+        message.textContent = "Error de conexión con Supabase.";
+        return;
+    }
+
+    try {
+        const { data: sessionData, error: sessionError } =
+            await db.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!sessionData.session) {
+            message.textContent =
+                "Debes iniciar sesión para consultar los cursos.";
+            return;
+        }
+
+        const { data: courses, error } = await db
+            .from("courses")
+            .select("id, title, description, teacher_name")
+            .eq("is_published", true)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        list.replaceChildren();
+
+        if (!courses || courses.length === 0) {
+            message.textContent =
+                "Todavía no hay cursos publicados.";
+            return;
+        }
+
+        for (const course of courses) {
+            const { data: modules, error: moduleError } =
+                await db.from("modules")
+                .select("title, position")
+                .eq("course_id", course.id)
+                .order("position");
+
+            if (moduleError) throw moduleError;
+
+            const card = document.createElement("article");
+            card.className = "card";
+
+            const title = document.createElement("h2");
+            title.textContent = course.title;
+
+            const description = document.createElement("p");
+            description.textContent = course.description || "";
+
+            const teacher = document.createElement("p");
+            teacher.textContent =
+                "Docente: " + (course.teacher_name || "No asignado");
+
+            const heading = document.createElement("h3");
+            heading.textContent = "Módulos";
+
+            card.append(title, description, teacher, heading);
+
+            (modules || []).forEach(module => {
+                const item = document.createElement("div");
+                item.className = "module";
+                item.textContent =
+                    module.position + ". " + module.title;
+                card.appendChild(item);
+            });
+
+            list.appendChild(card);
+        }
+
+        message.textContent = "Cursos publicados cargados correctamente.";
+
+    } catch (error) {
+        console.error(error);
+        message.textContent = "Error: " + error.message;
+    }
+}
+
+loadCourses();
+</script>
+</body>
+</html>
