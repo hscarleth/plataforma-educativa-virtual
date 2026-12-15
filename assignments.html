@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tareas | PEV</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      margin: 0;
+      padding: 25px;
+      color: #243047;
+    }
+    main { max-width: 950px; margin: auto; }
+    h1 { color: #174ea6; }
+    .panel, .task {
+      background: white;
+      padding: 20px;
+      margin: 18px 0;
+      border-radius: 12px;
+      box-shadow: 0 2px 9px #00000012;
+    }
+    input, textarea, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 11px;
+      margin: 7px 0 13px;
+      border: 1px solid #ccd4df;
+      border-radius: 7px;
+      font: inherit;
+    }
+    button {
+      background: #1765c1;
+      color: white;
+      border: 0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #104b91; }
+    .muted { color: #667085; }
+    .submission {
+      background: #f5f8fc;
+      padding: 13px;
+      margin-top: 12px;
+      border-radius: 8px;
+    }
+    .message { font-weight: bold; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Plataforma Educativa Virtual</h1>
+  <h2>Gestión de tareas</h2>
+  <p class="muted">Crea actividades, entrega respuestas y revisa calificaciones.</p>
+
+  <section class="panel" id="createPanel" hidden>
+    <h2>Crear una tarea</h2>
+    <form id="assignmentForm">
+      <label>Curso</label>
+      <select id="courseSelect" required></select>
+
+      <label>Nombre de la tarea</label>
+      <input id="taskTitle" required placeholder="Ej. Investigación de ciberseguridad">
+
+      <label>Descripción</label>
+      <textarea id="taskDescription" rows="4"
+        placeholder="Escribe las instrucciones de la tarea"></textarea>
+
+      <label>Fecha límite</label>
+      <input id="dueDate" type="datetime-local">
+
+      <button type="submit">Publicar tarea</button>
+    </form>
+  </section>
+
+  <p id="message" class="message"></p>
+  <section id="taskList"></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+(async function () {
+  const db = window.pevSupabase;
+  const message = document.getElementById("message");
+  const taskList = document.getElementById("taskList");
+  const createPanel = document.getElementById("createPanel");
+  const courseSelect = document.getElementById("courseSelect");
+
+  if (!db) {
+    message.textContent = "No se pudo conectar con Supabase.";
+    return;
+  }
+
+  const { data: sessionData, error: sessionError } =
+    await db.auth.getSession();
+
+  const user = sessionData?.session?.user;
+
+  if (sessionError || !user) {
+    message.textContent = "Debes iniciar sesión primero.";
+    return;
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  let courses = [];
+
+  async function loadCourses() {
+    const { data, error } = await db
+      .from("courses")
+      .select("id, title, created_by, is_published")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    courses = data || [];
+
+    const teacherCourses = courses.filter(
+      course => course.created_by === user.id
+    );
+
+    if (teacherCourses.length > 0) {
+      createPanel.hidden = false;
+      courseSelect.innerHTML = teacherCourses.map(course =>
+        `<option value="${escapeHTML(course.id)}">
+          ${escapeHTML(course.title)}
+        </option>`
+      ).join("");
+    }
+  }
+
+  async function createAssignment(event) {
+    event.preventDefault();
+    message.textContent = "Guardando tarea...";
+
+    const dueValue = document.getElementById("dueDate").value;
+
+    const assignment = {
+      course_id: courseSelect.value,
+      title: document.getElementById("taskTitle").value.trim(),
+      description: document.getElementById("taskDescription").value.trim(),
+      due_date: dueValue ? new Date(dueValue).toISOString() : null
+    };
+
+    if (!assignment.course_id || !assignment.title) {
+      message.textContent = "Completa los campos obligatorios.";
+      return;
+    }
+
+    const { error } = await db
+      .from("assignments")
+      .insert(assignment);
+
+    if (error) {
+      message.textContent = "No se pudo guardar: " + error.message;
+      return;
+    }
+
+    document.getElementById("assignmentForm").reset();
+    message.textContent = "¡Tarea publicada correctamente!";
+    await loadAssignments();
+  }
+
+  async function loadAssignments() {
+    taskList.innerHTML = "<p>Cargando tareas...</p>";
+
+    const { data: assignments, error } = await db
+      .from("assignments")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      taskList.textContent = "Error al cargar tareas: " + error.message;
+      return;
+    }
+
+    if (!assignments || assignments.length === 0) {
+      taskList.innerHTML = "<p>Aún no hay tareas publicadas.</p>";
+      return;
+    }
+
+    taskList.innerHTML = "";
+
+    for (const task of assignments) {
+      const course = courses.find(c => c.id === task.course_id);
+      const isTeacher = course && course.created_by === user.id;
+
+      const card = document.createElement("article");
+      card.className = "task";
+
+      card.innerHTML = `
+        <h2>${escapeHTML(task.title)}</h2>
+        <p><strong>Curso:</strong> ${escapeHTML(course?.title || "Curso")}</p>
+        <p>${escapeHTML(task.description || "Sin descripción.")}</p>
+        <p class="muted">Fecha límite: ${
+          task.due_date
+            ? escapeHTML(new Date(task.due_date).toLocaleString())
+            : "No definida"
+        }</p>
+        <div class="taskContent"></div>
+      `;
+
+      taskList.appendChild(card);
+      const content = card.querySelector(".taskContent");
+
+      if (isTeacher) {
+        const { data: submissions, error: subError } = await db
+          .from("submissions")
+          .select("*")
+          .eq("assignment_id", task.id)
+          .order("submitted_at", { ascending: false });
+
+        if (subError) {
+          content.textContent = "Error al cargar entregas: " + subError.message;
+          continue;
+        }
+
+        content.innerHTML = "<h3>Entregas de estudiantes</h3>";
+
+        if (!submissions || submissions.length === 0) {
+          content.innerHTML += "<p>Aún no hay entregas.</p>";
+        }
+
+        (submissions || []).forEach(submission => {
+          const item = document.createElement("div");
+          item.className = "submission";
+
+          item.innerHTML = `
+            <p><strong>Respuesta:</strong></p>
+            <p>${escapeHTML(submission.answer || "Sin respuesta")}</p>
+            <p><strong>Estado:</strong> ${escapeHTML(submission.status)}</p>
+            <form class="gradeForm" data-id="${escapeHTML(submission.id)}">
+              <label>Calificación (sobre 10)</label>
+              <input name="grade" type="number" min="0" max="10"
+                step="0.01" required value="${submission.grade ?? ""}">
+              <label>Comentario del docente</label>
+              <textarea name="comment">${escapeHTML(submission.teacher_comment || "")}</textarea>
+              <button type="submit">Guardar calificación</button>
+            </form>
+          `;
+
+          content.appendChild(item);
+        });
+      } else {
+        const { data: ownSubmission, error: ownError } = await db
+          .from("submissions")
+          .select("*")
+          .eq("assignment_id", task.id)
+          .eq("student_id", user.id)
+          .maybeSingle();
+
+        if (ownError) {
+          content.textContent = "Error al consultar tu entrega: " + ownError.message;
+          continue;
+        }
+
+        if (ownSubmission) {
+          content.innerHTML = `
+            <p><strong>Tu entrega:</strong> ${escapeHTML(ownSubmission.answer)}</p>
+            <p><strong>Estado:</strong> ${escapeHTML(ownSubmission.status)}</p>
+            <p><strong>Calificación:</strong> ${
+              ownSubmission.grade === null ? "Pendiente" : escapeHTML(ownSubmission.grade) + "/10"
+            }</p>
+            <p><strong>Comentario:</strong> ${escapeHTML(ownSubmission.teacher_comment || "Sin comentarios")}</p>
+          `;
+        } else {
+          content.innerHTML = `
+            <form class="submissionForm" data-id="${escapeHTML(task.id)}">
+              <label>Escribe tu respuesta</label>
+              <textarea name="answer" rows="4" required
+                placeholder="Escribe aquí tu trabajo"></textarea>
+              <button type="submit">Enviar tarea</button>
+            </form>
+          `;
+        }
+      }
+    }
+  }
+
+  document.getElementById("assignmentForm")
+    .addEventListener("submit", createAssignment);
+
+  taskList.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const form = event.target;
+
+    if (form.classList.contains("submissionForm")) {
+      const answer = form.elements.answer.value.trim();
+
+      if (!answer) return;
+
+      const { error } = await db.from("submissions").insert({
+        assignment_id: form.dataset.id,
+        student_id: user.id,
+        answer: answer
+      });
+
+      if (error) {
+        message.textContent = "No se pudo enviar: " + error.message;
+      } else {
+        message.textContent = "¡Tarea entregada correctamente!";
+        await loadAssignments();
+      }
+    }
+
+    if (form.classList.contains("gradeForm")) {
+      const grade = Number(form.elements.grade.value);
+      const comment = form.elements.comment.value.trim();
+
+      if (!Number.isFinite(grade) || grade < 0 || grade > 10) {
+        message.textContent = "La calificación debe estar entre 0 y 10.";
+        return;
+      }
+
+      const { error } = await db
+        .from("submissions")
+        .update({
+          grade: grade,
+          teacher_comment: comment,
+          status: "Calificada"
+        })
+        .eq("id", form.dataset.id);
+
+      if (error) {
+        message.textContent = "No se pudo guardar la nota: " + error.message;
+      } else {
+        message.textContent = "¡Calificación guardada!";
+        await loadAssignments();
+      }
+    }
+  });
+
+  try {
+    await loadCourses();
+    await loadAssignments();
+  } catch (error) {
+    message.textContent = "Error: " + error.message;
+  }
+})();
+</script>
+</body>
+</html>
