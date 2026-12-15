@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banco de preguntas | PEV</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f2f5fa;
+    color: #26334a;
+}
+header {
+    background: #173b67;
+    color: white;
+    padding: 22px;
+    text-align: center;
+}
+main {
+    max-width: 850px;
+    margin: 25px auto;
+    padding: 20px;
+}
+.card {
+    background: white;
+    padding: 22px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000012;
+}
+input, select, textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin: 7px 0 14px;
+    border: 1px solid #ccd5e0;
+    border-radius: 7px;
+}
+button {
+    background: #1769aa;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+button:hover { background: #104d80; }
+.delete { background: #b83d46; }
+.question {
+    border: 1px solid #dce3ec;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 8px;
+}
+#message { font-weight: bold; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Banco de preguntas PEV</h1>
+    <p>Plataforma Educativa Virtual</p>
+</header>
+
+<main>
+
+<div class="card">
+    <h2>Panel del docente</h2>
+    <p id="session">Comprobando sesión...</p>
+    <button id="logout">Cerrar sesión</button>
+</div>
+
+<div class="card">
+    <h2>Registrar nueva pregunta</h2>
+
+    <form id="questionForm">
+
+        <label>Materia</label>
+        <select id="subject" required>
+            <option value="">Seleccionar materia</option>
+            <option>Biología</option>
+            <option>Historia</option>
+            <option>Matemáticas</option>
+            <option>Inglés</option>
+            <option>Química</option>
+            <option>Fundamentos de Seguridad Informática</option>
+        </select>
+
+        <label>Pregunta</label>
+        <textarea id="question" required
+        placeholder="Escribe la pregunta"></textarea>
+
+        <label>Opción A</label>
+        <input id="optionA" required>
+
+        <label>Opción B</label>
+        <input id="optionB" required>
+
+        <label>Opción C</label>
+        <input id="optionC" required>
+
+        <label>Opción D</label>
+        <input id="optionD" required>
+
+        <label>Respuesta correcta</label>
+        <select id="correct" required>
+            <option value="">Seleccionar respuesta</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+        </select>
+
+        <button type="submit">Guardar pregunta</button>
+    </form>
+
+    <p id="message"></p>
+</div>
+
+<div class="card">
+    <h2>Preguntas registradas</h2>
+
+    <label>Filtrar por materia</label>
+    <select id="filter">
+        <option value="">Todas las materias</option>
+        <option>Biología</option>
+        <option>Historia</option>
+        <option>Matemáticas</option>
+        <option>Inglés</option>
+        <option>Química</option>
+        <option>Fundamentos de Seguridad Informática</option>
+    </select>
+
+    <div id="questionsList">Cargando preguntas...</div>
+</div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+const db = window.pevSupabase;
+
+const form = document.getElementById("questionForm");
+const message = document.getElementById("message");
+const list = document.getElementById("questionsList");
+const sessionText = document.getElementById("session");
+const filter = document.getElementById("filter");
+
+let currentUser = null;
+
+function safe(text) {
+    return String(text ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+async function initialize() {
+    if (!db) {
+        sessionText.textContent = "No se pudo conectar con Supabase.";
+        return;
+    }
+
+    const { data, error } = await db.auth.getUser();
+
+    if (error || !data.user) {
+        sessionText.textContent = "Debes iniciar sesión.";
+        form.style.display = "none";
+        return;
+    }
+
+    currentUser = data.user;
+    sessionText.textContent = "Sesión iniciada: " + currentUser.email;
+
+    await loadQuestions();
+}
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (!currentUser) {
+        message.textContent = "Debes iniciar sesión.";
+        return;
+    }
+
+    message.textContent = "Guardando pregunta...";
+
+    const questionData = {
+        subject: document.getElementById("subject").value,
+        question: document.getElementById("question").value.trim(),
+        option_a: document.getElementById("optionA").value.trim(),
+        option_b: document.getElementById("optionB").value.trim(),
+        option_c: document.getElementById("optionC").value.trim(),
+        option_d: document.getElementById("optionD").value.trim(),
+        correct_option: document.getElementById("correct").value,
+        created_by: currentUser.id
+    };
+
+    const { error } = await db
+        .from("questions")
+        .insert(questionData);
+
+    if (error) {
+        message.textContent = "Error al guardar: " + error.message;
+        return;
+    }
+
+    message.textContent = "¡Pregunta guardada correctamente!";
+    form.reset();
+    await loadQuestions();
+});
+
+async function loadQuestions() {
+    if (!currentUser) return;
+
+    list.textContent = "Cargando preguntas...";
+
+    let query = db
+        .from("questions")
+        .select("*")
+        .eq("created_by", currentUser.id)
+        .order("created_at", { ascending: false });
+
+    if (filter.value) {
+        query = query.eq("subject", filter.value);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+        list.textContent = "Error al cargar: " + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        list.textContent = "Todavía no hay preguntas registradas.";
+        return;
+    }
+
+    list.innerHTML = "";
+
+    data.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "question";
+
+        div.innerHTML = `
+            <strong>${safe(item.subject)}</strong>
+            <p>${safe(item.question)}</p>
+            <p>A) ${safe(item.option_a)}</p>
+            <p>B) ${safe(item.option_b)}</p>
+            <p>C) ${safe(item.option_c)}</p>
+            <p>D) ${safe(item.option_d)}</p>
+            <p><strong>Respuesta correcta: ${safe(item.correct_option)}</strong></p>
+            <button class="delete">Eliminar pregunta</button>
+        `;
+
+        div.querySelector("button").addEventListener("click", async () => {
+            if (!confirm("¿Deseas eliminar esta pregunta?")) return;
+
+            const { error } = await db
+                .from("questions")
+                .delete()
+                .eq("id", item.id)
+                .eq("created_by", currentUser.id);
+
+            if (error) {
+                alert("No se pudo eliminar: " + error.message);
+                return;
+            }
+
+            await loadQuestions();
+        });
+
+        list.appendChild(div);
+    });
+}
+
+filter.addEventListener("change", loadQuestions);
+
+document.getElementById("logout").addEventListener("click", async () => {
+    await db.auth.signOut();
+    window.location.href = "login.html";
+});
+
+initialize();
+</script>
+
+</body>
+</html>
