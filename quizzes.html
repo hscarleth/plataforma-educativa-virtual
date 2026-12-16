@@ -5,163 +5,293 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuestionarios | PEV</title>
+
 <style>
-body{margin:0;font-family:Arial;background:#f2f5fa;color:#26334a}
-header{background:#173b67;color:white;text-align:center;padding:22px}
-main{max-width:800px;margin:25px auto;padding:18px}
-.card{background:white;padding:22px;margin-bottom:18px;border-radius:12px;box-shadow:0 3px 12px #0001}
-select,button{padding:12px;border-radius:7px;margin:8px 0}
-select{width:100%;border:1px solid #ccd5e0}
-button{background:#1769aa;color:white;border:0;cursor:pointer}
-.question{padding:15px;border:1px solid #ddd;border-radius:8px;margin:14px 0}
-.option{display:block;padding:8px}
-#result{font-weight:bold;font-size:19px}
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f2f5fa;
+    color: #26334a;
+}
+header {
+    background: #173b67;
+    color: white;
+    text-align: center;
+    padding: 22px;
+}
+main {
+    max-width: 800px;
+    margin: 25px auto;
+    padding: 18px;
+}
+.card {
+    background: white;
+    padding: 22px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #0001;
+}
+select, button {
+    padding: 12px;
+    border-radius: 7px;
+    margin: 8px 0;
+}
+select {
+    width: 100%;
+    border: 1px solid #ccd5e0;
+}
+button {
+    background: #1769aa;
+    color: white;
+    border: 0;
+    cursor: pointer;
+}
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+.question {
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin: 14px 0;
+}
+.option {
+    display: block;
+    padding: 8px;
+}
+#result {
+    font-weight: bold;
+    font-size: 19px;
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>Cuestionarios PEV</h1>
-<p>Aprende y evalúa tus conocimientos</p>
+    <h1>Cuestionarios PEV</h1>
+    <p>Aprende y evalúa tus conocimientos</p>
 </header>
 
 <main>
+
 <div class="card">
-<p id="session">Comprobando sesión...</p>
-<label>Selecciona una materia</label>
-<select id="subject">
-<option value="">Seleccionar</option>
-<option>Biología</option>
-<option>Historia</option>
-<option>Matemáticas</option>
-<option>Inglés</option>
-<option>Química</option>
-<option>Fundamentos de Seguridad Informática</option>
-</select>
-<button id="load">Cargar cuestionario</button>
+    <p id="session">Comprobando sesión...</p>
+
+    <label for="subject">Selecciona una materia</label>
+
+    <select id="subject">
+        <option value="">Seleccionar materia</option>
+        <option>Biología</option>
+        <option>Historia</option>
+        <option>Matemáticas</option>
+        <option>Inglés</option>
+        <option>Química</option>
+        <option>Fundamentos de Seguridad Informática</option>
+    </select>
+
+    <button id="load">Cargar cuestionario</button>
+    <button id="logout">Cerrar sesión</button>
 </div>
 
 <div class="card">
-<h2>Preguntas</h2>
-<div id="questions">Selecciona una materia para comenzar.</div>
-<button id="submit" hidden>Enviar respuestas</button>
-<p id="result"></p>
+    <h2>Preguntas</h2>
+    <div id="questions">
+        Selecciona una materia para comenzar.
+    </div>
+
+    <button id="submit" hidden>Enviar respuestas</button>
+    <p id="result"></p>
 </div>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
+
 <script>
-const db=window.pevSupabase;
-let user=null;
-let quiz=[];
+const db = window.pevSupabase;
 
-const questionsBox=document.getElementById("questions");
-const result=document.getElementById("result");
-const submit=document.getElementById("submit");
+let user = null;
+let quiz = [];
+let sending = false;
 
-async function init(){
- if(!db){document.getElementById("session").textContent="Error de conexión.";return;}
- const {data,error}=await db.auth.getUser();
- if(error||!data.user){
-  document.getElementById("session").textContent="Debes iniciar sesión.";
-  document.getElementById("load").disabled=true;
-  return;
- }
- user=data.user;
- document.getElementById("session").textContent="Sesión iniciada: "+user.email;
+const questionsBox = document.getElementById("questions");
+const result = document.getElementById("result");
+const submit = document.getElementById("submit");
+const loadButton = document.getElementById("load");
+
+function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[c]);
 }
-init();
 
-document.getElementById("load").addEventListener("click",async()=>{
- const subject=document.getElementById("subject").value;
- result.textContent="";
- submit.hidden=true;
- if(!subject){questionsBox.textContent="Selecciona una materia.";return;}
+async function initialize() {
+    if (!db) {
+        document.getElementById("session").textContent =
+            "No se pudo conectar con Supabase.";
+        loadButton.disabled = true;
+        return;
+    }
 
- questionsBox.textContent="Cargando...";
- const {data,error}=await db.from("questions")
-  .select("id,subject,question,option_a,option_b,option_c,option_d")
-  .eq("subject",subject);
+    const { data, error } = await db.auth.getUser();
 
- if(error){
-  questionsBox.textContent="No se pudieron cargar preguntas: "+error.message;
-  return;
- }
+    if (error || !data.user) {
+        document.getElementById("session").textContent =
+            "Debes iniciar sesión para responder.";
+        loadButton.disabled = true;
+        return;
+    }
 
- if(!data||data.length===0){
-  questionsBox.textContent="Todavía no hay preguntas para esta materia.";
-  return;
- }
+    user = data.user;
 
- quiz=data.sort(()=>Math.random()-.5).slice(0,10);
- questionsBox.innerHTML="";
+    document.getElementById("session").textContent =
+        "Sesión iniciada: " + user.email;
+}
 
- quiz.forEach((q,i)=>{
-  const div=document.createElement("div");
-  div.className="question";
-  const safe=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
-  div.innerHTML=`<strong>${i+1}. ${safe(q.question)}</strong>
-  ${["A","B","C","D"].map((letter,index)=>`
-   <label class="option">
-   <input type="radio" name="q${i}" value="${letter}">
-   ${letter}) ${safe([q.option_a,q.option_b,q.option_c,q.option_d][index])}
-   </label>`).join("")}`;
-  questionsBox.appendChild(div);
- });
- submit.hidden=false;
+initialize();
+
+loadButton.addEventListener("click", async () => {
+    if (!user) return;
+
+    const subject = document.getElementById("subject").value;
+
+    result.textContent = "";
+    submit.hidden = true;
+    quiz = [];
+
+    if (!subject) {
+        questionsBox.textContent = "Selecciona una materia.";
+        return;
+    }
+
+    questionsBox.textContent = "Cargando preguntas...";
+    loadButton.disabled = true;
+
+    const { data, error } = await db.rpc(
+        "get_quiz_questions",
+        { p_subject: subject }
+    );
+
+    loadButton.disabled = false;
+
+    if (error) {
+        questionsBox.textContent =
+            "Error al cargar preguntas: " + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        questionsBox.textContent =
+            "Todavía no hay preguntas para esta materia.";
+        return;
+    }
+
+    quiz = [...data]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 10);
+
+    questionsBox.innerHTML = "";
+
+    quiz.forEach((q, index) => {
+        const div = document.createElement("div");
+        div.className = "question";
+
+        div.innerHTML = `
+            <strong>${index + 1}. ${safe(q.question)}</strong>
+
+            ${[
+                ["A", q.option_a],
+                ["B", q.option_b],
+                ["C", q.option_c],
+                ["D", q.option_d]
+            ].map(([letter, value]) => `
+                <label class="option">
+                    <input
+                        type="radio"
+                        name="question${index}"
+                        value="${letter}">
+                    ${letter}) ${safe(value)}
+                </label>
+            `).join("")}
+        `;
+
+        questionsBox.appendChild(div);
+    });
+
+    submit.hidden = false;
 });
 
-submit.addEventListener("click",async()=>{
- if(!user){result.textContent="Debes iniciar sesión.";return;}
- if(quiz.length===0)return;
+submit.addEventListener("click", async () => {
+    if (!user || quiz.length === 0 || sending) return;
 
- let correct=0;
- let unanswered=0;
+    const answers = [];
 
- for(let i=0;i<quiz.length;i++){
-  const selected=document.querySelector(`input[name="q${i}"]:checked`);
-  if(!selected)unanswered++;
- }
+    for (let i = 0; i < quiz.length; i++) {
+        const selected = document.querySelector(
+            `input[name="question${i}"]:checked`
+        );
 
- if(unanswered>0){
-  result.textContent="Responde todas las preguntas antes de enviar.";
-  return;
- }
+        if (!selected) {
+            result.textContent =
+                "Debes responder todas las preguntas.";
+            return;
+        }
 
- const subject=quiz[0].subject;
- const {data:keys,error:keyError}=await db.from("questions")
-  .select("id,correct_option")
-  .in("id",quiz.map(q=>q.id));
+        answers.push({
+            id: quiz[i].id,
+            answer: selected.value
+        });
+    }
 
- if(keyError){
-  result.textContent="No se pudo corregir el cuestionario. Configura primero el acceso seguro a las respuestas.";
-  return;
- }
+    sending = true;
+    submit.disabled = true;
+    result.textContent = "Corrigiendo cuestionario...";
 
- const keyMap=new Map(keys.map(k=>[k.id,k.correct_option]));
+    const { data, error } = await db.rpc("submit_quiz", {
+        p_subject: quiz[0].subject,
+        p_answers: answers
+    });
 
- quiz.forEach((q,i)=>{
-  const selected=document.querySelector(`input[name="q${i}"]:checked`);
-  if(selected&&selected.value===keyMap.get(q.id))correct++;
- });
+    sending = false;
+    submit.disabled = false;
 
- const score=Number((correct/quiz.length*10).toFixed(2));
+    if (error) {
+        result.textContent =
+            "No se pudo corregir: " + error.message;
+        return;
+    }
 
- const {error}=await db.from("quiz_results").insert({
-  student_id:user.id,
-  subject,
-  score,
-  total_questions:quiz.length
- });
+    if (!data || !data[0]) {
+        result.textContent =
+            "No se recibió el resultado del cuestionario.";
+        return;
+    }
 
- if(error){
-  result.textContent="No se pudo guardar el resultado: "+error.message;
-  return;
- }
+    const finalResult = data[0];
 
- result.textContent=`Resultado: ${correct}/${quiz.length}. Calificación: ${score}/10.`;
- submit.hidden=true;
+    result.textContent =
+        `Resultado: ${finalResult.correct_answers}/` +
+        `${finalResult.total_questions}. ` +
+        `Calificación: ${finalResult.score}/10.`;
+
+    submit.hidden = true;
+});
+
+document.getElementById("logout").addEventListener("click", async () => {
+    if (!db) return;
+
+    await db.auth.signOut();
+    window.location.href = "login.html";
 });
 </script>
+
 </body>
 </html>
+
