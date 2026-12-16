@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuestionarios | PEV</title>
+<style>
+body{margin:0;font-family:Arial;background:#f2f5fa;color:#26334a}
+header{background:#173b67;color:white;text-align:center;padding:22px}
+main{max-width:800px;margin:25px auto;padding:18px}
+.card{background:white;padding:22px;margin-bottom:18px;border-radius:12px;box-shadow:0 3px 12px #0001}
+select,button{padding:12px;border-radius:7px;margin:8px 0}
+select{width:100%;border:1px solid #ccd5e0}
+button{background:#1769aa;color:white;border:0;cursor:pointer}
+.question{padding:15px;border:1px solid #ddd;border-radius:8px;margin:14px 0}
+.option{display:block;padding:8px}
+#result{font-weight:bold;font-size:19px}
+</style>
+</head>
+<body>
+<header>
+<h1>Cuestionarios PEV</h1>
+<p>Aprende y evalúa tus conocimientos</p>
+</header>
+
+<main>
+<div class="card">
+<p id="session">Comprobando sesión...</p>
+<label>Selecciona una materia</label>
+<select id="subject">
+<option value="">Seleccionar</option>
+<option>Biología</option>
+<option>Historia</option>
+<option>Matemáticas</option>
+<option>Inglés</option>
+<option>Química</option>
+<option>Fundamentos de Seguridad Informática</option>
+</select>
+<button id="load">Cargar cuestionario</button>
+</div>
+
+<div class="card">
+<h2>Preguntas</h2>
+<div id="questions">Selecciona una materia para comenzar.</div>
+<button id="submit" hidden>Enviar respuestas</button>
+<p id="result"></p>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script>
+const db=window.pevSupabase;
+let user=null;
+let quiz=[];
+
+const questionsBox=document.getElementById("questions");
+const result=document.getElementById("result");
+const submit=document.getElementById("submit");
+
+async function init(){
+ if(!db){document.getElementById("session").textContent="Error de conexión.";return;}
+ const {data,error}=await db.auth.getUser();
+ if(error||!data.user){
+  document.getElementById("session").textContent="Debes iniciar sesión.";
+  document.getElementById("load").disabled=true;
+  return;
+ }
+ user=data.user;
+ document.getElementById("session").textContent="Sesión iniciada: "+user.email;
+}
+init();
+
+document.getElementById("load").addEventListener("click",async()=>{
+ const subject=document.getElementById("subject").value;
+ result.textContent="";
+ submit.hidden=true;
+ if(!subject){questionsBox.textContent="Selecciona una materia.";return;}
+
+ questionsBox.textContent="Cargando...";
+ const {data,error}=await db.from("questions")
+  .select("id,subject,question,option_a,option_b,option_c,option_d")
+  .eq("subject",subject);
+
+ if(error){
+  questionsBox.textContent="No se pudieron cargar preguntas: "+error.message;
+  return;
+ }
+
+ if(!data||data.length===0){
+  questionsBox.textContent="Todavía no hay preguntas para esta materia.";
+  return;
+ }
+
+ quiz=data.sort(()=>Math.random()-.5).slice(0,10);
+ questionsBox.innerHTML="";
+
+ quiz.forEach((q,i)=>{
+  const div=document.createElement("div");
+  div.className="question";
+  const safe=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+  div.innerHTML=`<strong>${i+1}. ${safe(q.question)}</strong>
+  ${["A","B","C","D"].map((letter,index)=>`
+   <label class="option">
+   <input type="radio" name="q${i}" value="${letter}">
+   ${letter}) ${safe([q.option_a,q.option_b,q.option_c,q.option_d][index])}
+   </label>`).join("")}`;
+  questionsBox.appendChild(div);
+ });
+ submit.hidden=false;
+});
+
+submit.addEventListener("click",async()=>{
+ if(!user){result.textContent="Debes iniciar sesión.";return;}
+ if(quiz.length===0)return;
+
+ let correct=0;
+ let unanswered=0;
+
+ for(let i=0;i<quiz.length;i++){
+  const selected=document.querySelector(`input[name="q${i}"]:checked`);
+  if(!selected)unanswered++;
+ }
+
+ if(unanswered>0){
+  result.textContent="Responde todas las preguntas antes de enviar.";
+  return;
+ }
+
+ const subject=quiz[0].subject;
+ const {data:keys,error:keyError}=await db.from("questions")
+  .select("id,correct_option")
+  .in("id",quiz.map(q=>q.id));
+
+ if(keyError){
+  result.textContent="No se pudo corregir el cuestionario. Configura primero el acceso seguro a las respuestas.";
+  return;
+ }
+
+ const keyMap=new Map(keys.map(k=>[k.id,k.correct_option]));
+
+ quiz.forEach((q,i)=>{
+  const selected=document.querySelector(`input[name="q${i}"]:checked`);
+  if(selected&&selected.value===keyMap.get(q.id))correct++;
+ });
+
+ const score=Number((correct/quiz.length*10).toFixed(2));
+
+ const {error}=await db.from("quiz_results").insert({
+  student_id:user.id,
+  subject,
+  score,
+  total_questions:quiz.length
+ });
+
+ if(error){
+  result.textContent="No se pudo guardar el resultado: "+error.message;
+  return;
+ }
+
+ result.textContent=`Resultado: ${correct}/${quiz.length}. Calificación: ${score}/10.`;
+ submit.hidden=true;
+});
+</script>
+</body>
+</html>
