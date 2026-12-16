@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recursos educativos | PEV</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #19324d;
+}
+header {
+    background: #123d70;
+    color: white;
+    padding: 22px 8%;
+}
+main {
+    max-width: 850px;
+    margin: 35px auto;
+    padding: 20px;
+}
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+}
+label {
+    display: block;
+    margin: 16px 0 7px;
+    font-weight: bold;
+}
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    box-sizing: border-box;
+}
+textarea {
+    min-height: 100px;
+}
+button {
+    background: #1764a5;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    padding: 12px 18px;
+    margin-top: 18px;
+    cursor: pointer;
+}
+#message {
+    font-weight: bold;
+    margin-top: 18px;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>PEV | Recursos educativos</h1>
+    <p>Administración de contenidos por módulo</p>
+</header>
+
+<main>
+<div class="card">
+    <h2>Agregar recursos al módulo</h2>
+
+    <form id="resourceForm">
+
+        <label>Seleccionar módulo</label>
+        <select id="module" required>
+            <option value="">Cargando módulos...</option>
+        </select>
+
+        <label>Tema</label>
+        <input id="topic" required placeholder="Nombre del tema">
+
+        <label>Contenido educativo</label>
+        <textarea id="content" required
+        placeholder="Escribe la explicación del tema"></textarea>
+
+        <label>Enlace del video educativo</label>
+        <input id="video" type="url"
+        placeholder="https://www.youtube.com/...">
+
+        <label>Lectura complementaria</label>
+        <textarea id="reading"
+        placeholder="Escribe la lectura del módulo"></textarea>
+
+        <button type="submit" id="save">Guardar recurso</button>
+    </form>
+
+    <p id="message" aria-live="polite"></p>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+
+    const db = window.pevSupabase;
+    const select = document.getElementById("module");
+    const message = document.getElementById("message");
+    const form = document.getElementById("resourceForm");
+    const save = document.getElementById("save");
+
+    if (!db) {
+        message.textContent = "Error de conexión con Supabase.";
+        return;
+    }
+
+    const { data: sessionData } = await db.auth.getSession();
+
+    if (!sessionData.session) {
+        message.textContent = "Inicia sesión para continuar.";
+        return;
+    }
+
+    const { data: courses, error: courseError } = await db
+        .from("courses")
+        .select("id")
+        .eq("created_by", sessionData.session.user.id);
+
+    if (courseError) {
+        message.textContent = courseError.message;
+        return;
+    }
+
+    const courseIds = (courses || []).map(c => c.id);
+
+    if (!courseIds.length) {
+        message.textContent = "No tienes cursos registrados.";
+        return;
+    }
+
+    const { data: modules, error } = await db
+        .from("modules")
+        .select("id,title,course_id")
+        .in("course_id", courseIds)
+        .order("created_at");
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    select.innerHTML = '<option value="">Selecciona un módulo</option>';
+
+    (modules || []).forEach(module => {
+        const option = document.createElement("option");
+        option.value = module.id;
+        option.textContent = module.title;
+        select.appendChild(option);
+    });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        save.disabled = true;
+        message.textContent = "Guardando recurso...";
+
+        try {
+            const { error } = await db
+                .from("module_resources")
+                .insert({
+                    module_id: select.value,
+                    topic: document.getElementById("topic").value.trim(),
+                    content: document.getElementById("content").value.trim(),
+                    video_url: document.getElementById("video").value.trim(),
+                    reading: document.getElementById("reading").value.trim()
+                });
+
+            if (error) throw error;
+
+            message.textContent = "¡Recurso guardado correctamente!";
+            form.reset();
+
+        } catch (error) {
+            message.textContent = "Error: " + error.message;
+        } finally {
+            save.disabled = false;
+        }
+    });
+});
+</script>
+</body>
+</html>
