@@ -11,6 +11,39 @@
     <link rel="stylesheet" href="css/dashboard.css">
 </head>
 
+<button id="logoutButton" style="
+    background: #dc3545;
+    color: white;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 20px;
+">
+    Cerrar sesión
+</button>
+
+<script>
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    const db = window.pevSupabase;
+
+    if (!db) {
+        alert("No se pudo conectar con PEV.");
+        return;
+    }
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        alert("No se pudo cerrar sesión: " + error.message);
+        return;
+    }
+
+    window.location.href = "login.html";
+});
+</script>
+
 <body>
 
 <div class="layout">
