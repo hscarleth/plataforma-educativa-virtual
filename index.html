@@ -6,6 +6,136 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PEV | Plataforma Educativa Virtual</title>
 
+/* DISEÑO MODERNO PEV */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f8fc;
+    color: #193b5a;
+}
+
+.pev-home {
+    width: 100%;
+}
+
+.pev-hero {
+    min-height: 340px;
+    padding: 65px 8%;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(120deg, #102b4c, #17649a, #48a9d9);
+    color: white;
+}
+
+.pev-hero-content {
+    max-width: 650px;
+}
+
+.pev-hero h1 {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.pev-hero p {
+    font-size: 18px;
+    line-height: 1.6;
+}
+
+.pev-button {
+    display: inline-block;
+    background: #36a9e8;
+    color: white;
+    padding: 13px 24px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+.pev-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    padding: 28px 7%;
+    background: white;
+}
+
+.pev-stat {
+    text-align: center;
+    padding: 15px;
+}
+
+.pev-stat h2 {
+    color: #278bc5;
+    margin-bottom: 5px;
+}
+
+.pev-subjects {
+    padding: 35px 7%;
+}
+
+.pev-subjects h2 {
+    border-left: 5px solid #39a9df;
+    padding-left: 14px;
+}
+
+.pev-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.pev-card {
+    background: white;
+    border-radius: 13px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(25, 70, 110, 0.12);
+    padding: 22px;
+    border: 1px solid #e0edf7;
+}
+
+.pev-card h3 {
+    color: #174e79;
+}
+
+.pev-card p {
+    color: #627b91;
+    min-height: 40px;
+}
+
+.pev-card a {
+    display: block;
+    text-align: center;
+    background: #278fca;
+    color: white;
+    text-decoration: none;
+    padding: 11px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+@media (max-width: 700px) {
+    .pev-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .pev-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .pev-hero h1 {
+        font-size: 30px;
+    }
+}
+
+@media (max-width: 450px) {
+    .pev-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
     <style>
         * {
             margin: 0;
