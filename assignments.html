@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tareas | PEV</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -49,6 +50,7 @@
     .message { font-weight: bold; }
   </style>
 </head>
+
 <body>
 <main>
   <h1>Plataforma Educativa Virtual</h1>
@@ -65,8 +67,7 @@
       <input id="taskTitle" required placeholder="Ej. Investigación de ciberseguridad">
 
       <label>Descripción</label>
-      <textarea id="taskDescription" rows="4"
-        placeholder="Escribe las instrucciones de la tarea"></textarea>
+      <textarea id="taskDescription" rows="4"></textarea>
 
       <label>Fecha límite</label>
       <input id="dueDate" type="datetime-local">
@@ -115,6 +116,27 @@
     })[char]);
   }
 
+  // Obtener el rol real del usuario
+  const { data: profile, error: profileError } = await db
+    .from("profiles")
+    .select("id, role")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError || !profile) {
+    message.textContent =
+      "No se pudo obtener tu perfil: " +
+      (profileError?.message || "Perfil no encontrado.");
+    return;
+  }
+
+  const role = String(profile.role || "").toLowerCase();
+
+  if (!["student", "teacher"].includes(role)) {
+    message.textContent = "Tu perfil no tiene un rol válido.";
+    return;
+  }
+
   let courses = [];
 
   async function loadCourses() {
@@ -127,22 +149,35 @@
 
     courses = data || [];
 
-    const teacherCourses = courses.filter(
-      course => course.created_by === user.id
-    );
+    if (role === "teacher") {
+      const teacherCourses = courses.filter(
+        course => course.created_by === user.id
+      );
 
-    if (teacherCourses.length > 0) {
-      createPanel.hidden = false;
-      courseSelect.innerHTML = teacherCourses.map(course =>
-        `<option value="${escapeHTML(course.id)}">
-          ${escapeHTML(course.title)}
-        </option>`
-      ).join("");
+      if (teacherCourses.length > 0) {
+        createPanel.hidden = false;
+
+        courseSelect.innerHTML = teacherCourses.map(course =>
+          `<option value="${escapeHTML(course.id)}">
+            ${escapeHTML(course.title)}
+          </option>`
+        ).join("");
+      } else {
+        createPanel.hidden = true;
+      }
+    } else {
+      createPanel.hidden = true;
     }
   }
 
   async function createAssignment(event) {
     event.preventDefault();
+
+    if (role !== "teacher") {
+      message.textContent = "Solo los docentes pueden crear tareas.";
+      return;
+    }
+
     message.textContent = "Guardando tarea...";
 
     const dueValue = document.getElementById("dueDate").value;
@@ -195,14 +230,15 @@
 
     for (const task of assignments) {
       const course = courses.find(c => c.id === task.course_id);
-      const isTeacher = course && course.created_by === user.id;
+
+      if (!course) continue;
 
       const card = document.createElement("article");
       card.className = "task";
 
       card.innerHTML = `
         <h2>${escapeHTML(task.title)}</h2>
-        <p><strong>Curso:</strong> ${escapeHTML(course?.title || "Curso")}</p>
+        <p><strong>Curso:</strong> ${escapeHTML(course.title)}</p>
         <p>${escapeHTML(task.description || "Sin descripción.")}</p>
         <p class="muted">Fecha límite: ${
           task.due_date
@@ -215,7 +251,12 @@
       taskList.appendChild(card);
       const content = card.querySelector(".taskContent");
 
-      if (isTeacher) {
+      if (role === "teacher") {
+        if (course.created_by !== user.id) {
+          content.textContent = "No eres el docente responsable de este curso.";
+          continue;
+        }
+
         const { data: submissions, error: subError } = await db
           .from("submissions")
           .select("*")
@@ -253,7 +294,13 @@
 
           content.appendChild(item);
         });
-      } else {
+
+      } else if (role === "student") {
+        if (!course.is_published) {
+          content.textContent = "Este curso todavía no está publicado.";
+          continue;
+        }
+
         const { data: ownSubmission, error: ownError } = await db
           .from("submissions")
           .select("*")
@@ -271,7 +318,9 @@
             <p><strong>Tu entrega:</strong> ${escapeHTML(ownSubmission.answer)}</p>
             <p><strong>Estado:</strong> ${escapeHTML(ownSubmission.status)}</p>
             <p><strong>Calificación:</strong> ${
-              ownSubmission.grade === null ? "Pendiente" : escapeHTML(ownSubmission.grade) + "/10"
+              ownSubmission.grade === null
+                ? "Pendiente"
+                : escapeHTML(ownSubmission.grade) + "/10"
             }</p>
             <p><strong>Comentario:</strong> ${escapeHTML(ownSubmission.teacher_comment || "Sin comentarios")}</p>
           `;
@@ -298,8 +347,9 @@
     const form = event.target;
 
     if (form.classList.contains("submissionForm")) {
-      const answer = form.elements.answer.value.trim();
+      if (role !== "student") return;
 
+      const answer = form.elements.answer.value.trim();
       if (!answer) return;
 
       const { error } = await db.from("submissions").insert({
@@ -317,6 +367,8 @@
     }
 
     if (form.classList.contains("gradeForm")) {
+      if (role !== "teacher") return;
+
       const grade = Number(form.elements.grade.value);
       const comment = form.elements.comment.value.trim();
 
@@ -353,3 +405,4 @@
 </script>
 </body>
 </html>
+
