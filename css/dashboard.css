@@ -379,3 +379,104 @@ button {
         font-size: 21px;
     }
 }
+
+/* TARJETAS CON IMAGENES DE FONDO */
+
+.courses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.course-link {
+  text-decoration: none;
+  display: block;
+}
+
+.course {
+  min-height: 240px;
+  padding: 22px;
+  border-radius: 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: white;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease;
+}
+
+.course:hover {
+  transform: translateY(-5px);
+}
+
+.course::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 20, 45, 0.92),
+    rgba(0, 20, 45, 0.05)
+  );
+}
+
+.course h3,
+.course p {
+  position: relative;
+  z-index: 1;
+  color: white;
+}
+
+.course h3 {
+  font-size: 22px;
+  margin: 0 0 10px;
+}
+
+.course p {
+  font-size: 14px;
+  margin: 0;
+}
+
+/* FOTOGRAFIAS POR ASIGNATURA */
+
+.course--biology {
+  background-image: url("https://images.unsplash.com/photo-1530026405186-ed1f139313f8");
+}
+
+.course--history {
+  background-image: url("https://images.unsplash.com/photo-1552832230-c0197dd311b5");
+}
+
+.course--math {
+  background-image: url("https://images.unsplash.com/photo-1509228468518-180dd4864904");
+}
+
+.course--english {
+  background-image: url("https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8");
+}
+
+.course--chemistry {
+  background-image: url("https://images.unsplash.com/photo-1532094349884-543bc11b234d");
+}
+
+.course--security {
+  background-image: url("https://images.unsplash.com/photo-1550751827-4bd374c3f58b");
+}
+
+/* ADAPTACION PARA CELULARES */
+
+@media (max-width: 800px) {
+  .courses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .courses {
+    grid-template-columns: 1fr;
+  }
+}
