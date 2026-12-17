@@ -37,6 +37,10 @@ button {
     padding: 11px 16px;
     cursor: pointer;
 }
+button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
 .module {
     background: #eef5fb;
     padding: 16px;
@@ -72,6 +76,13 @@ textarea, input {
 .muted {
     color: #667085;
 }
+.grade-box {
+    background: #f0f7ff;
+    padding: 18px;
+    margin: 20px 0;
+    border-radius: 10px;
+    border: 1px solid #cbdff2;
+}
 </style>
 </head>
 
@@ -89,6 +100,7 @@ textarea, input {
         <h2 id="courseTitle">Cargando asignatura...</h2>
         <p id="courseDescription"></p>
         <p id="teacher"></p>
+        <div id="gradeContainer"></div>
         <p id="message" class="message">Cargando contenidos...</p>
         <div id="modules"></div>
     </section>
@@ -99,9 +111,12 @@ textarea, input {
 
 <script>
 const db = window.pevSupabase;
+const params = new URLSearchParams(window.location.search);
+const courseId = params.get("course");
 
 const message = document.getElementById("message");
 const modulesContainer = document.getElementById("modules");
+const gradeContainer = document.getElementById("gradeContainer");
 
 function createElement(tag, text, className) {
     const element = document.createElement(tag);
@@ -110,53 +125,27 @@ function createElement(tag, text, className) {
     return element;
 }
 
-async function loadCourse() { 
-const { data: gradeData, error: gradeError } = await db
-    .from("student_course_grades")
-    .select("*")
-    .eq("course_id", courseId)
-    .maybeSingle();
-
-if (gradeError) {
-    console.error("Error al cargar la nota:", gradeError);
-} else if (gradeData) {
-    const gradeBox = document.createElement("section");
-
-    gradeBox.style.cssText = `
-        background: white;
-        padding: 20px;
-        margin: 20px 0;
-        border-radius: 12px;
-        border: 1px solid #dbe4ef;
-    `;
-
-    const grade = Number(gradeData.final_grade);
-
-    gradeBox.innerHTML = `
-        <h2>Mi calificación</h2>
-        <p>Actividades: ${Number(gradeData.activity_points).toFixed(2)} / 5</p>
-        <p>Evaluación: ${Number(gradeData.evaluation_points).toFixed(2)} / 5</p>
-        <h2>Nota final: ${grade.toFixed(2)} / 10</h2>
-        <strong>${grade >= 7 ? "APROBADO" : "AÚN NO APROBADO"}</strong>
-    `;
-
-    document.querySelector("main").prepend(gradeBox);
+function addText(parent, tag, text) {
+    parent.appendChild(createElement(tag, text));
 }
 
-    const params = new URLSearchParams(window.location.search);
-    const courseId = params.get("course");
-
-    if (!courseId) {
-        message.textContent = "No se seleccionó ninguna asignatura.";
-        return;
-    }
+async function loadCourse() {
+    message.textContent = "Cargando contenidos...";
+    modulesContainer.replaceChildren();
+    gradeContainer.replaceChildren();
 
     if (!db) {
         message.textContent = "Error de conexión con Supabase.";
         return;
     }
 
+    if (!courseId) {
+        message.textContent = "No se seleccionó ninguna asignatura.";
+        return;
+    }
+
     try {
+        // 1. COMPROBAR SESIÓN
         const { data: userData, error: authError } =
             await db.auth.getUser();
 
@@ -167,201 +156,280 @@ if (gradeError) {
             return;
         }
 
-        const { data: profile, error: profileError } = await db
-            .from("profiles")
-            .select("role")
-            .eq("id", user.id)
-            .single();
+        // 2. CARGAR PERFIL Y ASIGNATURA
+        const [profileResult, courseResult] = await Promise.all([
+            db.from("profiles")
+                .select("role")
+                .eq("id", user.id)
+                .single(),
 
-        if (profileError) throw profileError;
+            db.from("courses")
+                .select("id, title, description, teacher_name, created_by")
+                .eq("id", courseId)
+                .eq("is_published", true)
+                .maybeSingle()
+        ]);
 
-        const role = String(profile.role || "").toLowerCase();
+        if (profileResult.error) throw profileResult.error;
+        if (courseResult.error) throw courseResult.error;
 
-        const { data: course, error: courseError } = await db
-            .from("courses")
-            .select("id, title, description, teacher_name, created_by")
-            .eq("id", courseId)
-            .eq("is_published", true)
-            .maybeSingle();
-
-        if (courseError) throw courseError;
+        const profile = profileResult.data;
+        const course = courseResult.data;
 
         if (!course) {
             message.textContent = "No se encontró esta asignatura.";
             return;
         }
 
-        document.getElementById("courseTitle").textContent =
-            course.title;
+        const role = String(profile.role || "").toLowerCase();
 
-        document.getElementById("courseHeader").textContent =
-            course.title;
-
+        document.getElementById("courseTitle").textContent = course.title;
+        document.getElementById("courseHeader").textContent = course.title;
         document.getElementById("courseDescription").textContent =
             course.description || "";
-
         document.getElementById("teacher").textContent =
             "Docente: " + (course.teacher_name || "No asignado");
 
-        const { data: modules, error: moduleError } = await db
-            .from("modules")
-            .select("id, title, created_at")
-            .eq("course_id", course.id)
-            .order("created_at", { ascending: true });
+        // 3. CARGAR MÓDULOS Y NOTA EN PARALELO
+        const requests = [
+            db.from("modules")
+                .select("id, title, created_at")
+                .eq("course_id", course.id)
+                .order("created_at", { ascending: true })
+        ];
 
-        if (moduleError) throw moduleError;
+        if (role === "student") {
+            requests.push(
+                db.from("student_course_grades")
+                    .select("activity_points, evaluation_points, final_grade")
+                    .eq("course_id", course.id)
+                    .maybeSingle()
+            );
+        }
 
-        modulesContainer.replaceChildren();
+        const results = await Promise.all(requests);
 
-        if (!modules || modules.length === 0) {
+        const moduleResult = results[0];
+        if (moduleResult.error) throw moduleResult.error;
+
+        const modules = moduleResult.data || [];
+
+        // 4. MOSTRAR NOTA
+        if (role === "student") {
+            const gradeResult = results[1];
+
+            if (gradeResult.error) {
+                console.error("Error al cargar la nota:", gradeResult.error);
+            } else if (gradeResult.data) {
+                const gradeData = gradeResult.data;
+                const grade = Number(gradeData.final_grade);
+
+                const box = createElement("section", "", "grade-box");
+
+                addText(box, "h2", "Mi calificación");
+                addText(box, "p",
+                    "Actividades: " +
+                    Number(gradeData.activity_points).toFixed(2) + " / 5"
+                );
+                addText(box, "p",
+                    "Evaluación: " +
+                    Number(gradeData.evaluation_points).toFixed(2) + " / 5"
+                );
+                addText(box, "h2",
+                    "Nota final: " + grade.toFixed(2) + " / 10"
+                );
+                addText(box, "strong",
+                    grade >= 7 ? "APROBADO" : "AÚN NO APROBADO"
+                );
+
+                gradeContainer.appendChild(box);
+            }
+        }
+
+        if (modules.length === 0) {
             message.textContent = "Esta asignatura todavía no tiene módulos.";
             return;
         }
 
-        for (let i = 0; i < modules.length; i++) {
-            const module = modules[i];
+        // 5. CARGAR TODOS LOS RECURSOS Y ACTIVIDADES EN DOS CONSULTAS
+        const moduleIds = modules.map(module => module.id);
 
+        const [resourceResult, assignmentResult] = await Promise.all([
+            db.from("module_resources")
+                .select("id, module_id, topic, content, video_url, reading")
+                .in("module_id", moduleIds),
+
+            db.from("assignments")
+                .select("id, module_id, title, description, due_date, created_at")
+                .in("module_id", moduleIds)
+                .order("created_at", { ascending: true })
+        ]);
+
+        if (resourceResult.error) throw resourceResult.error;
+        if (assignmentResult.error) throw assignmentResult.error;
+
+        const resources = resourceResult.data || [];
+        const assignments = assignmentResult.data || [];
+
+        // 6. CARGAR ENTREGAS EN UNA SOLA CONSULTA
+        let submissions = [];
+
+        if (assignments.length > 0 &&
+            (role === "student" || role === "teacher")) {
+
+            let query = db.from("submissions")
+                .select("*")
+                .in("assignment_id", assignments.map(a => a.id));
+
+            if (role === "student") {
+                query = query.eq("student_id", user.id);
+            }
+
+            const submissionResult = await query;
+
+            if (submissionResult.error) throw submissionResult.error;
+
+            submissions = submissionResult.data || [];
+        }
+
+        const resourcesByModule = new Map();
+        const assignmentsByModule = new Map();
+        const submissionsByAssignment = new Map();
+
+        resources.forEach(resource => {
+            if (!resourcesByModule.has(resource.module_id)) {
+                resourcesByModule.set(resource.module_id, []);
+            }
+            resourcesByModule.get(resource.module_id).push(resource);
+        });
+
+        assignments.forEach(task => {
+            if (!assignmentsByModule.has(task.module_id)) {
+                assignmentsByModule.set(task.module_id, []);
+            }
+            assignmentsByModule.get(task.module_id).push(task);
+        });
+
+        submissions.forEach(submission => {
+            if (!submissionsByAssignment.has(submission.assignment_id)) {
+                submissionsByAssignment.set(submission.assignment_id, []);
+            }
+            submissionsByAssignment.get(submission.assignment_id).push(submission);
+        });
+
+        // 7. MOSTRAR MÓDULOS
+        modules.forEach((module, index) => {
             const moduleCard = createElement("article", "", "module");
 
-            moduleCard.appendChild(
-                createElement("h3", "Módulo " + (i + 1) + ": " + module.title)
+            addText(moduleCard, "h3",
+                "Módulo " + (index + 1) + ": " + module.title
             );
 
-            // RECURSOS EDUCATIVOS
+            // RECURSOS
             const resourceBox = createElement("div", "", "resource");
-            resourceBox.appendChild(createElement("h3", "Contenido educativo"));
+            addText(resourceBox, "h3", "Contenido educativo");
 
-            const { data: resources, error: resourceError } = await db
-                .from("module_resources")
-                .select("topic, content, video_url, reading")
-                .eq("module_id", module.id);
+            const moduleResources = resourcesByModule.get(module.id) || [];
 
-            if (resourceError) throw resourceError;
-
-            if (!resources || resources.length === 0) {
-                resourceBox.appendChild(
-                    createElement("p", "Todavía no hay recursos para este módulo.")
+            if (moduleResources.length === 0) {
+                addText(resourceBox, "p",
+                    "Todavía no hay recursos para este módulo."
                 );
-            } else {
-                resources.forEach(resource => {
-                    resourceBox.appendChild(
-                        createElement("h4", resource.topic || "Tema del módulo")
-                    );
-
-                    if (resource.content) {
-                        resourceBox.appendChild(
-                            createElement("p", resource.content)
-                        );
-                    }
-
-                    if (resource.reading) {
-                        resourceBox.appendChild(
-                            createElement("h4", "Lectura educativa")
-                        );
-                        resourceBox.appendChild(
-                            createElement("p", resource.reading)
-                        );
-                    }
-
-                    if (resource.video_url) {
-                        try {
-                            const url = new URL(resource.video_url);
-
-                            if (["https:", "http:"].includes(url.protocol)) {
-                                const link = document.createElement("a");
-                                link.href = url.href;
-                                link.target = "_blank";
-                                link.rel = "noopener noreferrer";
-                                link.textContent = "Ver video educativo";
-                                resourceBox.appendChild(link);
-                            }
-                        } catch {
-                            // Se omite un enlace no válido.
-                        }
-                    }
-                });
             }
+
+            moduleResources.forEach(resource => {
+                addText(resourceBox, "h4",
+                    resource.topic || "Tema del módulo"
+                );
+
+                if (resource.content) {
+                    addText(resourceBox, "p", resource.content);
+                }
+
+                if (resource.reading) {
+                    addText(resourceBox, "h4", "Lectura educativa");
+                    addText(resourceBox, "p", resource.reading);
+                }
+
+                if (resource.video_url) {
+                    try {
+                        const url = new URL(resource.video_url);
+
+                        if (["https:", "http:"].includes(url.protocol)) {
+                            const link = document.createElement("a");
+                            link.href = url.href;
+                            link.target = "_blank";
+                            link.rel = "noopener noreferrer";
+                            link.textContent = "Ver video educativo";
+                            resourceBox.appendChild(link);
+                        }
+                    } catch {
+                        // Se omite un enlace no válido.
+                    }
+                }
+            });
 
             moduleCard.appendChild(resourceBox);
 
-            // ACTIVIDADES DEL MÓDULO
+            // ACTIVIDADES
             const activityBox = createElement("div", "", "activity");
-            activityBox.appendChild(
-                createElement("h3", "Actividad del módulo")
-            );
+            addText(activityBox, "h3", "Actividad del módulo");
 
-            const { data: assignments, error: assignmentError } = await db
-                .from("assignments")
-                .select("id, title, description, due_date")
-                .eq("module_id", module.id)
-                .order("created_at", { ascending: true });
+            const moduleAssignments =
+                assignmentsByModule.get(module.id) || [];
 
-            if (assignmentError) throw assignmentError;
-
-            if (!assignments || assignments.length === 0) {
-                activityBox.appendChild(
-                    createElement("p", "Todavía no hay actividades publicadas para este módulo.")
+            if (moduleAssignments.length === 0) {
+                addText(activityBox, "p",
+                    "Todavía no hay actividades publicadas para este módulo."
                 );
             }
 
-            for (const task of assignments || []) {
+            moduleAssignments.forEach(task => {
                 const taskBox = createElement("div", "", "submission");
 
-                taskBox.appendChild(createElement("h4", task.title));
-                taskBox.appendChild(
-                    createElement("p", task.description || "Sin instrucciones adicionales.")
+                addText(taskBox, "h4", task.title);
+                addText(taskBox, "p",
+                    task.description || "Sin instrucciones adicionales."
                 );
 
                 if (task.due_date) {
-                    taskBox.appendChild(
-                        createElement(
-                            "p",
-                            "Fecha límite: " +
-                            new Date(task.due_date).toLocaleString()
-                        )
+                    addText(taskBox, "p",
+                        "Fecha límite: " +
+                        new Date(task.due_date).toLocaleString()
                     );
                 }
 
+                const taskSubmissions =
+                    submissionsByAssignment.get(task.id) || [];
+
                 if (role === "teacher") {
                     if (course.created_by !== user.id) {
-                        taskBox.appendChild(
-                            createElement("p", "No eres el docente responsable de este curso.")
+                        addText(taskBox, "p",
+                            "No eres el docente responsable de este curso."
                         );
                     } else {
-                        const { data: submissions, error: subError } = await db
-                            .from("submissions")
-                            .select("*")
-                            .eq("assignment_id", task.id)
-                            .order("submitted_at", { ascending: false });
+                        addText(taskBox, "h4", "Entregas de estudiantes");
 
-                        if (subError) throw subError;
-
-                        taskBox.appendChild(
-                            createElement("h4", "Entregas de estudiantes")
-                        );
-
-                        if (!submissions || submissions.length === 0) {
-                            taskBox.appendChild(
-                                createElement("p", "Aún no hay entregas.")
-                            );
+                        if (taskSubmissions.length === 0) {
+                            addText(taskBox, "p", "Aún no hay entregas.");
                         }
 
-                        (submissions || []).forEach(submission => {
+                        taskSubmissions.forEach(submission => {
                             const item = createElement("div", "", "submission");
 
-                            item.appendChild(
-                                createElement("p", "Respuesta: " + (submission.answer || "Sin respuesta"))
+                            addText(item, "p",
+                                "Respuesta: " + (submission.answer || "Sin respuesta")
                             );
-
-                            item.appendChild(
-                                createElement("p", "Estado: " + (submission.status || "Pendiente"))
+                            addText(item, "p",
+                                "Estado: " + (submission.status || "Pendiente")
                             );
 
                             const form = document.createElement("form");
                             form.className = "gradeForm";
                             form.dataset.id = submission.id;
 
-                            const gradeLabel = createElement("label", "Calificación sobre 10");
+                            const gradeLabel = createElement("label",
+                                "Calificación sobre 10");
                             const gradeInput = document.createElement("input");
                             gradeInput.name = "grade";
                             gradeInput.type = "number";
@@ -371,12 +439,14 @@ if (gradeError) {
                             gradeInput.required = true;
                             gradeInput.value = submission.grade ?? "";
 
-                            const commentLabel = createElement("label", "Comentario del docente");
+                            const commentLabel = createElement("label",
+                                "Comentario del docente");
                             const commentInput = document.createElement("textarea");
                             commentInput.name = "comment";
                             commentInput.value = submission.teacher_comment || "";
 
-                            const button = createElement("button", "Guardar calificación");
+                            const button = createElement("button",
+                                "Guardar calificación");
                             button.type = "submit";
 
                             form.append(
@@ -393,40 +463,24 @@ if (gradeError) {
                     }
 
                 } else if (role === "student") {
-                    const { data: ownSubmission, error: ownError } = await db
-                        .from("submissions")
-                        .select("*")
-                        .eq("assignment_id", task.id)
-                        .eq("student_id", user.id)
-                        .maybeSingle();
-
-                    if (ownError) throw ownError;
+                    const ownSubmission = taskSubmissions[0];
 
                     if (ownSubmission) {
-                        taskBox.appendChild(
-                            createElement("p", "Tu respuesta: " + (ownSubmission.answer || "Sin respuesta"))
+                        addText(taskBox, "p",
+                            "Tu respuesta: " + (ownSubmission.answer || "Sin respuesta")
                         );
-
-                        taskBox.appendChild(
-                            createElement("p", "Estado: " + (ownSubmission.status || "Pendiente"))
+                        addText(taskBox, "p",
+                            "Estado: " + (ownSubmission.status || "Pendiente")
                         );
-
-                        taskBox.appendChild(
-                            createElement(
-                                "p",
-                                "Calificación: " +
-                                (ownSubmission.grade === null
-                                    ? "Pendiente"
-                                    : ownSubmission.grade + "/10")
-                            )
+                        addText(taskBox, "p",
+                            "Calificación: " +
+                            (ownSubmission.grade === null
+                                ? "Pendiente"
+                                : ownSubmission.grade + "/10")
                         );
-
-                        taskBox.appendChild(
-                            createElement(
-                                "p",
-                                "Comentario del docente: " +
-                                (ownSubmission.teacher_comment || "Sin comentarios")
-                            )
+                        addText(taskBox, "p",
+                            "Comentario del docente: " +
+                            (ownSubmission.teacher_comment || "Sin comentarios")
                         );
 
                     } else {
@@ -450,25 +504,29 @@ if (gradeError) {
                 }
 
                 activityBox.appendChild(taskBox);
-            }
+            });
 
             moduleCard.appendChild(activityBox);
             modulesContainer.appendChild(moduleCard);
-        }
+        });
 
-        message.textContent = "¡Asignatura, módulos y actividades cargados correctamente!";
+        message.textContent =
+            "¡Asignatura, módulos y actividades cargados correctamente!";
 
     } catch (error) {
-        console.error(error);
+        console.error("Error al cargar la asignatura:", error);
         message.textContent = "Error: " + error.message;
     }
 }
 
-// ENVÍO Y CALIFICACIÓN DE ACTIVIDADES
+// ENVÍO Y CALIFICACIÓN
 modulesContainer.addEventListener("submit", async event => {
     event.preventDefault();
 
     const form = event.target;
+    const button = form.querySelector("button");
+
+    if (button) button.disabled = true;
 
     try {
         if (form.classList.contains("submissionForm")) {
@@ -476,17 +534,16 @@ modulesContainer.addEventListener("submit", async event => {
 
             if (!answer) return;
 
-            const { data: userData } = await db.auth.getUser();
-            const user = userData?.user;
+            const { data: userData, error: authError } =
+                await db.auth.getUser();
 
-            if (!user) {
-                message.textContent = "Debes iniciar sesión.";
-                return;
+            if (authError || !userData?.user) {
+                throw new Error("Debes iniciar sesión.");
             }
 
             const { error } = await db.from("submissions").insert({
                 assignment_id: form.dataset.id,
-                student_id: user.id,
+                student_id: userData.user.id,
                 answer: answer
             });
 
@@ -501,8 +558,7 @@ modulesContainer.addEventListener("submit", async event => {
             const comment = form.elements.comment.value.trim();
 
             if (!Number.isFinite(grade) || grade < 0 || grade > 10) {
-                message.textContent = "La nota debe estar entre 0 y 10.";
-                return;
+                throw new Error("La nota debe estar entre 0 y 10.");
             }
 
             const { error } = await db
@@ -523,6 +579,7 @@ modulesContainer.addEventListener("submit", async event => {
     } catch (error) {
         console.error(error);
         message.textContent = "Error: " + error.message;
+        if (button) button.disabled = false;
     }
 });
 
@@ -531,6 +588,8 @@ loadCourse();
 
 </body>
 </html>
+
+
 
 
 
