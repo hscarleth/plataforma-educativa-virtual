@@ -2,131 +2,131 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel Principal | PEV</title>
-  <link rel="stylesheet" href="css/dashboard.css">
-  <style>
-    .course-link {
-      text-decoration: none;
-      color: inherit;
-      display: block;
-    }
-    .course-link .course {
-      height: 100%;
-      cursor: pointer;
-    }
-    .activity-empty {
-      padding: 15px;
-      color: #667085;
-      background: #f5f8fc;
-      border-radius: 8px;
-    }
-    .activity small {
-      display: block;
-      margin: 6px 0;
-    }
-    .service-links {
-      background: #173b67;
-      padding: 20px;
-      margin: 20px;
-      border-radius: 12px;
-      color: white;
-    }
-    .service-links a {
-      color: white;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Principal | PEV</title>
+<link rel="stylesheet" href="css/dashboard.css">
+
+<style>
+.course-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+.course-link .course {
+  height: 100%;
+  cursor: pointer;
+}
+.activity-empty {
+  padding: 15px;
+  color: #667085;
+  background: #f5f8fc;
+  border-radius: 8px;
+}
+.activity small {
+  display: block;
+  margin: 6px 0;
+}
+.service-links {
+  background: #173b67;
+  padding: 20px;
+  margin: 20px;
+  border-radius: 12px;
+  color: white;
+}
+.service-links a {
+  color: white;
+}
+</style>
 </head>
 
 <body>
 <div class="layout">
 
-  <aside class="sidebar">
-    <div class="brand">
-      <h2>PEV <span>●</span></h2>
-      <p>PLATAFORMA EDUCATIVA VIRTUAL</p>
+<aside class="sidebar">
+  <div class="brand">
+    <h2>PEV <span>●</span></h2>
+    <p>PLATAFORMA EDUCATIVA VIRTUAL</p>
+  </div>
+
+  <p class="menu-title">Menú principal</p>
+  <ul class="menu">
+    <li><a href="#inicio" class="active">🏠 Inicio</a></li>
+    <li><a href="#cursos">📚 Mis asignaturas</a></li>
+    <li><a href="#actividades">📝 Actividades</a></li>
+    <li><a href="#calificaciones">📊 Calificaciones</a></li>
+    <li><a href="#calendario">📅 Calendario</a></li>
+    <li><a href="announcements.html">📢 Anuncios</a></li>
+  </ul>
+
+  <p class="menu-title">Mi cuenta</p>
+  <ul class="menu">
+    <li><a href="#perfil">👤 Mi perfil</a></li>
+    <li><a href="index.html">↩ Página principal</a></li>
+  </ul>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <h2>Panel de estudiante</h2>
+
+  <div class="user">
+    <div class="avatar">ES</div>
+    <div class="user-info">
+      <strong>Estudiante de PEV</strong>
+      <small>Estudiante</small>
     </div>
+  </div>
 
-    <p class="menu-title">Menú principal</p>
-    <ul class="menu">
-      <li><a href="#inicio" class="active">🏠 Inicio</a></li>
-      <li><a href="#cursos">📚 Mis asignaturas</a></li>
-      <li><a href="#actividades">📝 Actividades</a></li>
-      <li><a href="#calificaciones">📊 Calificaciones</a></li>
-      <li><a href="#calendario">📅 Calendario</a></li>
-      <li><a href="announcements.html">📢 Anuncios</a></li>
-    </ul>
+  <button id="logoutButton" style="
+    background:#dc3545;
+    color:white;
+    padding:10px 16px;
+    border:0;
+    border-radius:8px;
+    cursor:pointer;">
+    Cerrar sesión
+  </button>
+</header>
 
-    <p class="menu-title">Mi cuenta</p>
-    <ul class="menu">
-      <li><a href="#perfil">👤 Mi perfil</a></li>
-      <li><a href="index.html">↩ Página principal</a></li>
-    </ul>
-  </aside>
+<div class="content" id="inicio">
 
-  <main class="main">
+<section class="welcome">
+  <h1>¡Bienvenido a PEV!</h1>
+  <p>
+    Este es tu espacio académico.
+    Aquí podrás organizar tus actividades
+    y consultar tus asignaturas.
+  </p>
+</section>
 
-    <header class="topbar">
-      <h2>Panel de estudiante</h2>
+<section class="stats">
+  <article class="stat-card">
+    <div class="stat-icon">📚</div>
+    <div class="number">06</div>
+    <p>Asignaturas</p>
+  </article>
 
-      <div class="user">
-        <div class="avatar">ES</div>
-        <div class="user-info">
-          <strong>Estudiante de PEV</strong>
-          <small>Estudiante</small>
-        </div>
-      </div>
+  <article class="stat-card">
+    <div class="stat-icon">📝</div>
+    <div class="number" id="activityCount">—</div>
+    <p>Actividades publicadas</p>
+  </article>
 
-      <button id="logoutButton" style="
-        background:#dc3545;
-        color:white;
-        padding:10px 16px;
-        border:0;
-        border-radius:8px;
-        cursor:pointer;">
-        Cerrar sesión
-      </button>
-    </header>
+  <article class="stat-card">
+    <div class="stat-icon">📊</div>
+    <div class="number">PEV</div>
+    <p>Entorno académico</p>
+  </article>
 
-    <div class="content" id="inicio">
+  <article class="stat-card">
+    <div class="stat-icon">📢</div>
+    <div class="number">02</div>
+    <p>Avisos institucionales</p>
+  </article>
+</section>
 
-      <section class="welcome">
-        <h1>¡Bienvenido a PEV!</h1>
-        <p>
-          Este es tu espacio académico.
-          Aquí podrás organizar tus actividades
-          y consultar tus asignaturas.
-        </p>
-      </section>
-
-      <section class="stats">
-        <article class="stat-card">
-          <div class="stat-icon">📚</div>
-          <div class="number">06</div>
-          <p>Asignaturas</p>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon">📝</div>
-          <div class="number" id="activityCount">—</div>
-          <p>Actividades publicadas</p>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon">📊</div>
-          <div class="number">PEV</div>
-          <p>Entorno académico</p>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon">📢</div>
-          <div class="number">02</div>
-          <p>Avisos institucionales</p>
-        </article>
-      </section>
-
-    
 <section id="cursos">
   <div class="section-title">
     <h2>Mis asignaturas</h2>
@@ -134,7 +134,7 @@
 
   <div class="courses">
 
-   <a class="course-link" href="my-courses.html?course=b9173769-29c4-4e82-b26b-565ae4e94117">
+    <a class="course-link" href="my-courses.html?course=b9173769-29c4-4e82-b26b-565ae4e94117">
       <article class="course course--biology">
         <h3>Biología</h3>
         <p>Materiales y contenidos educativos.</p>
@@ -162,7 +162,7 @@
       </article>
     </a>
 
-   <a class="course-link" href="my-courses.html?course=03b6179d-3e1e-426d-95ba-feeaf2c1b3c0">
+    <a class="course-link" href="my-courses.html?course=03b6179d-3e1e-426d-95ba-feeaf2c1b3c0">
       <article class="course course--chemistry">
         <h3>Química</h3>
         <p>Estudio de la materia y sus transformaciones.</p>
@@ -179,51 +179,50 @@
   </div>
 </section>
 
+<div class="bottom-grid">
 
-      <div class="bottom-grid">
+  <section class="panel" id="actividades">
+    <h3>📝 Próximas actividades</h3>
+    <div id="upcomingActivities">
+      <p class="activity-empty">Cargando actividades...</p>
+    </div>
+  </section>
 
-        <section class="panel" id="actividades">
-          <h3>📝 Próximas actividades</h3>
-          <div id="upcomingActivities">
-            <p class="activity-empty">Cargando actividades...</p>
-          </div>
-        </section>
+  <section class="panel" id="anuncios">
+    <h3>📢 Anuncios institucionales</h3>
 
-        <section class="panel" id="anuncios">
-          <h3>📢 Anuncios institucionales</h3>
-
-          <div class="notice">
-            <strong>Bienvenidos a PEV</strong>
-            <small>
-              Consulta tus asignaturas y actividades desde esta plataforma.
-            </small>
-          </div>
-
-          <div class="notice">
-            <strong>Información académica</strong>
-            <small>
-              Revisa periódicamente los avisos publicados por tus docentes.
-            </small>
-          </div>
-        </section>
-
-      </div>
-
-      <div id="calificaciones"></div>
-      <div id="calendario"></div>
-      <div id="perfil"></div>
-
+    <div class="notice">
+      <strong>Bienvenidos a PEV</strong>
+      <small>
+        Consulta tus asignaturas y actividades desde esta plataforma.
+      </small>
     </div>
 
-    <footer class="footer">
-      PEV - Plataforma Educativa Virtual
-      <br>
-      Entorno Virtual de Aprendizaje
-      <br>
-      Proyecto educativo 2026
-    </footer>
+    <div class="notice">
+      <strong>Información académica</strong>
+      <small>
+        Revisa periódicamente los avisos publicados por tus docentes.
+      </small>
+    </div>
+  </section>
 
-  </main>
+</div>
+
+<div id="calificaciones"></div>
+<div id="calendario"></div>
+<div id="perfil"></div>
+
+</div>
+
+<footer class="footer">
+  PEV - Plataforma Educativa Virtual
+  <br>
+  Entorno Virtual de Aprendizaje
+  <br>
+  Proyecto educativo 2026
+</footer>
+
+</main>
 </div>
 
 <section class="service-links">
@@ -234,6 +233,8 @@
   <p><a href="question-bank.html">Banco de preguntas</a></p>
   <p><a href="quizzes.html">Cuestionarios</a></p>
   <p><a href="certificates.html">Certificados PDF</a></p>
+  <p><a href="announcements.html">📢 Anuncios</a></p>
+  <p><a href="admin-stats.html">📊 Estadísticas del administrador</a></p>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -292,9 +293,8 @@
     return;
   }
 
-  const publishedCourses = courses || [];
   const courseMap = new Map(
-    publishedCourses.map(course => [course.id, course])
+    (courses || []).map(course => [course.id, course])
   );
 
   const visibleAssignments = (assignments || []).filter(task => {
@@ -345,5 +345,4 @@
 
 </body>
 </html>
-
 
