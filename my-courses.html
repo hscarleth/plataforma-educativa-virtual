@@ -110,7 +110,39 @@ function createElement(tag, text, className) {
     return element;
 }
 
-async function loadCourse() {
+async function loadCourse() { 
+const { data: gradeData, error: gradeError } = await db
+    .from("student_course_grades")
+    .select("*")
+    .eq("course_id", courseId)
+    .maybeSingle();
+
+if (gradeError) {
+    console.error("Error al cargar la nota:", gradeError);
+} else if (gradeData) {
+    const gradeBox = document.createElement("section");
+
+    gradeBox.style.cssText = `
+        background: white;
+        padding: 20px;
+        margin: 20px 0;
+        border-radius: 12px;
+        border: 1px solid #dbe4ef;
+    `;
+
+    const grade = Number(gradeData.final_grade);
+
+    gradeBox.innerHTML = `
+        <h2>Mi calificación</h2>
+        <p>Actividades: ${Number(gradeData.activity_points).toFixed(2)} / 5</p>
+        <p>Evaluación: ${Number(gradeData.evaluation_points).toFixed(2)} / 5</p>
+        <h2>Nota final: ${grade.toFixed(2)} / 10</h2>
+        <strong>${grade >= 7 ? "APROBADO" : "AÚN NO APROBADO"}</strong>
+    `;
+
+    document.querySelector("main").prepend(gradeBox);
+}
+
     const params = new URLSearchParams(window.location.search);
     const courseId = params.get("course");
 
