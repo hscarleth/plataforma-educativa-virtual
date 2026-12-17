@@ -145,7 +145,22 @@
   let courses = [];
 
   async function loadCourses() {
-    async function loadModules(courseId) {
+    
+  moduleSelect.innerHTML =
+    '<option value="">Cargando módulos...</option>';
+
+  const { data, error } = await db
+    .from("modules")
+    .select("id, title")
+    .eq("course_id", courseId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    moduleSelect.innerHTML =
+      '<option value="">Error al cargar módulos</option>';
+    return;
+  }
+async function loadModules(courseId) {
   moduleSelect.innerHTML =
     '<option value="">Cargando módulos...</option>';
 
@@ -161,6 +176,20 @@
     return;
   }
 
+  moduleSelect.innerHTML =
+    '<option value="">Selecciona un módulo</option>';
+
+  (data || []).forEach(module => {
+    const option = document.createElement("option");
+    option.value = module.id;
+    option.textContent = module.title;
+    moduleSelect.appendChild(option);
+  });
+}
+
+courseSelect.addEventListener("change", () => {
+  loadModules(courseSelect.value);
+});
   moduleSelect.innerHTML =
     '<option value="">Selecciona un módulo</option>';
 
