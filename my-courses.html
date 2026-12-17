@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis cursos | PEV</title>
+
 <style>
 body {
     margin: 0;
@@ -12,16 +13,19 @@ body {
     background: #f1f5f9;
     color: #19324d;
 }
+
 header {
     background: #123d70;
     color: white;
     padding: 22px 8%;
 }
+
 main {
     max-width: 1000px;
     margin: 30px auto;
     padding: 20px;
 }
+
 .card {
     background: white;
     padding: 22px;
@@ -29,7 +33,9 @@ main {
     border-radius: 12px;
     box-shadow: 0 3px 12px #00000010;
 }
+
 h2 { color: #174b80; }
+
 button {
     background: #1764a5;
     color: white;
@@ -38,49 +44,86 @@ button {
     padding: 11px 16px;
     cursor: pointer;
 }
+
+button:hover {
+    background: #0d477c;
+}
+
 .module {
     background: #eef5fb;
-    padding: 10px;
-    margin: 8px 0;
+    padding: 16px;
+    margin: 12px 0;
     border-radius: 7px;
 }
-#message { font-weight: bold; }
+
+.resource {
+    background: white;
+    padding: 14px;
+    margin-top: 10px;
+    border-radius: 7px;
+    border: 1px solid #d8e3ee;
+}
+
+.resource p {
+    white-space: pre-wrap;
+}
+
+.resource a {
+    color: #1764a5;
+    font-weight: bold;
+}
+
+.modules-container {
+    margin-top: 18px;
+}
+
+#message {
+    font-weight: bold;
+}
+
 </style>
 </head>
+
 <body>
 
 <header>
     <h1>PEV | Plataforma Educativa Virtual</h1>
-    <p>Catálogo de cursos</p>
+    <p>Mis asignaturas y contenidos educativos</p>
 </header>
 
 <main>
+
     <h2>Mis cursos disponibles</h2>
+
     <p id="message">Cargando cursos...</p>
+
     <section id="courseList"></section>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
 
 <script>
+
+const db = window.pevSupabase;
+
 async function loadCourses() {
-    const db = window.pevSupabase;
+
     const message = document.getElementById("message");
     const list = document.getElementById("courseList");
 
-    if (!db || !db.auth) {
+    if (!db) {
         message.textContent = "Error de conexión con Supabase.";
         return;
     }
 
     try {
-        const { data: sessionData, error: sessionError } =
-            await db.auth.getSession();
 
-        if (sessionError) throw sessionError;
+        const { data, error: sessionError } =
+            await db.auth.getUser();
 
-        if (!sessionData.session) {
+        if (sessionError || !data.user) {
             message.textContent =
                 "Debes iniciar sesión para consultar los cursos.";
             return;
@@ -90,26 +133,18 @@ async function loadCourses() {
             .from("courses")
             .select("id, title, description, teacher_name")
             .eq("is_published", true)
-            .order("created_at", { ascending: false });
+            .order("title");
 
         if (error) throw error;
 
         list.replaceChildren();
 
         if (!courses || courses.length === 0) {
-            message.textContent =
-                "Todavía no hay cursos publicados.";
+            message.textContent = "Todavía no hay cursos publicados.";
             return;
         }
 
-        for (const course of courses) {
-            const { data: modules, error: moduleError } =
-                await db.from("modules")
-                .select("title, position")
-                .eq("course_id", course.id)
-                .order("position");
-
-            if (moduleError) throw moduleError;
+        courses.forEach(course => {
 
             const card = document.createElement("article");
             card.className = "card";
@@ -124,31 +159,191 @@ async function loadCourses() {
             teacher.textContent =
                 "Docente: " + (course.teacher_name || "No asignado");
 
-            const heading = document.createElement("h3");
-            heading.textContent = "Módulos";
+            const button = document.createElement("button");
+            button.textContent = "Ver módulos";
 
-            card.append(title, description, teacher, heading);
+            const container = document.createElement("div");
+            container.className = "modules-container";
+            container.hidden = true;
 
-            (modules || []).forEach(module => {
-                const item = document.createElement("div");
-                item.className = "module";
-                item.textContent =
-                    module.position + ". " + module.title;
-                card.appendChild(item);
+            let loaded = false;
+
+            button.addEventListener("click", async () => {
+
+                if (!container.hidden) {
+                    container.hidden = true;
+                    button.textContent = "Ver módulos";
+                    return;
+                }
+
+                container.hidden = false;
+                button.textContent = "Ocultar módulos";
+
+                if (loaded) return;
+
+                container.textContent = "Cargando módulos...";
+
+                try {
+
+                    const { data: modules, error: moduleError } =
+                        await db
+                            .from("modules")
+                            .select("id, title, created_at")
+                            .eq("course_id", course.id)
+                            .order("created_at", { ascending: true });
+
+                    if (moduleError) throw moduleError;
+
+                    container.replaceChildren();
+
+                    if (!modules || modules.length === 0) {
+                        container.textContent =
+                            "Esta asignatura todavía no tiene módulos.";
+                        loaded = true;
+                        return;
+                    }
+
+                    for (let i = 0; i < modules.length; i++) {
+
+                        const module = modules[i];
+
+                        const moduleCard = document.createElement("div");
+                        moduleCard.className = "module";
+
+                        const moduleTitle = document.createElement("h3");
+                        moduleTitle.textContent =
+                            "Módulo " + (i + 1) + ": " + module.title;
+
+                        const resourceBox =
+                            document.createElement("div");
+
+                        resourceBox.className = "resource";
+                        resourceBox.textContent =
+                            "Cargando recursos...";
+
+                        moduleCard.append(moduleTitle, resourceBox);
+                        container.appendChild(moduleCard);
+
+                        const { data: resources, error: resourceError } =
+                            await db
+                                .from("module_resources")
+                                .select("topic, content, video_url, reading")
+                                .eq("module_id", module.id);
+
+                        if (resourceError) throw resourceError;
+
+                        resourceBox.replaceChildren();
+
+                        if (!resources || resources.length === 0) {
+                            resourceBox.textContent =
+                                "Todavía no hay recursos para este módulo.";
+                            continue;
+                        }
+
+                        resources.forEach(resource => {
+
+                            const topic = document.createElement("h4");
+                            topic.textContent =
+                                resource.topic || "Contenido del módulo";
+
+                            resourceBox.appendChild(topic);
+
+                            if (resource.content) {
+                                const content =
+                                    document.createElement("p");
+
+                                content.textContent = resource.content;
+                                resourceBox.appendChild(content);
+                            }
+
+                            if (resource.reading) {
+                                const readingTitle =
+                                    document.createElement("h4");
+
+                                readingTitle.textContent =
+                                    "Lectura educativa";
+
+                                const reading =
+                                    document.createElement("p");
+
+                                reading.textContent = resource.reading;
+
+                                resourceBox.append(
+                                    readingTitle,
+                                    reading
+                                );
+                            }
+
+                            if (resource.video_url) {
+
+                                const videoUrl =
+                                    document.createElement("a");
+
+                                try {
+                                    const url =
+                                        new URL(resource.video_url);
+
+                                    if (
+                                        url.protocol === "https:" ||
+                                        url.protocol === "http:"
+                                    ) {
+                                        videoUrl.href = url.href;
+                                        videoUrl.target = "_blank";
+                                        videoUrl.rel = "noopener noreferrer";
+                                        videoUrl.textContent =
+                                            "Ver video educativo";
+
+                                        resourceBox.appendChild(videoUrl);
+                                    }
+                                } catch {
+                                    // No mostrar enlaces inválidos.
+                                }
+                            }
+
+                        });
+
+                    }
+
+                    loaded = true;
+
+                } catch (error) {
+                    console.error(error);
+
+                    container.textContent =
+                        "Error al cargar los módulos: " + error.message;
+                }
+
             });
 
-            list.appendChild(card);
-        }
+            card.append(
+                title,
+                description,
+                teacher,
+                button,
+                container
+            );
 
-        message.textContent = "Cursos publicados cargados correctamente.";
+            list.appendChild(card);
+
+        });
+
+        message.textContent =
+            "Selecciona una asignatura para consultar sus módulos.";
 
     } catch (error) {
+
         console.error(error);
-        message.textContent = "Error: " + error.message;
+
+        message.textContent =
+            "Error: " + error.message;
     }
 }
 
 loadCourses();
+
 </script>
+
 </body>
 </html>
+
+
