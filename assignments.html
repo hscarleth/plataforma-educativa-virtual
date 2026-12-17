@@ -60,9 +60,13 @@
   <section class="panel" id="createPanel" hidden>
     <h2>Crear una tarea</h2>
     <form id="assignmentForm">
-      <label>Curso</label>
-      <select id="courseSelect" required></select>
+     <label>Curso</label>
+<select id="courseSelect" required></select>
 
+<label>Módulo</label>
+<select id="moduleSelect" required>
+  <option value="">Selecciona un módulo</option>
+</select>
       <label>Nombre de la tarea</label>
       <input id="taskTitle" required placeholder="Ej. Investigación de ciberseguridad">
 
@@ -90,6 +94,7 @@
   const taskList = document.getElementById("taskList");
   const createPanel = document.getElementById("createPanel");
   const courseSelect = document.getElementById("courseSelect");
+  const moduleSelect = document.getElementById("moduleSelect");
 
   if (!db) {
     message.textContent = "No se pudo conectar con Supabase.";
@@ -140,6 +145,36 @@
   let courses = [];
 
   async function loadCourses() {
+    async function loadModules(courseId) {
+  moduleSelect.innerHTML =
+    '<option value="">Cargando módulos...</option>';
+
+  const { data, error } = await db
+    .from("modules")
+    .select("id, title")
+    .eq("course_id", courseId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    moduleSelect.innerHTML =
+      '<option value="">Error al cargar módulos</option>';
+    return;
+  }
+
+  moduleSelect.innerHTML =
+    '<option value="">Selecciona un módulo</option>';
+
+  (data || []).forEach(module => {
+    const option = document.createElement("option");
+    option.value = module.id;
+    option.textContent = module.title;
+    moduleSelect.appendChild(option);
+  });
+}
+
+courseSelect.addEventListener("change", () => {
+  loadModules(courseSelect.value);
+});
     const { data, error } = await db
       .from("courses")
       .select("id, title, created_by, is_published")
@@ -182,16 +217,18 @@
 
     const dueValue = document.getElementById("dueDate").value;
 
-    const assignment = {
-      course_id: courseSelect.value,
+   const assignment = {
+  course_id: courseSelect.value,
+  module_id: moduleSelect.value,
       title: document.getElementById("taskTitle").value.trim(),
       description: document.getElementById("taskDescription").value.trim(),
       due_date: dueValue ? new Date(dueValue).toISOString() : null
     };
 
-    if (!assignment.course_id || !assignment.title) {
-      message.textContent = "Completa los campos obligatorios.";
-      return;
+   if (!assignment.course_id || !assignment.module_id || !assignment.title) {
+  message.textContent = "Completa los campos obligatorios.";
+  return;
+}
     }
 
     const { error } = await db
