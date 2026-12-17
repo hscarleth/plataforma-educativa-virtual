@@ -64,6 +64,10 @@ button:disabled {
     font-weight: bold;
     font-size: 19px;
 }
+#attemptInfo {
+    color: #1769aa;
+    font-weight: bold;
+}
 </style>
 </head>
 
@@ -91,12 +95,15 @@ button:disabled {
         <option>Fundamentos de Seguridad Informática</option>
     </select>
 
+    <p id="attemptInfo">Selecciona una materia.</p>
+
     <button id="load">Cargar cuestionario</button>
     <button id="logout">Cerrar sesión</button>
 </div>
 
 <div class="card">
     <h2>Preguntas</h2>
+
     <div id="questions">
         Selecciona una materia para comenzar.
     </div>
@@ -116,11 +123,16 @@ const db = window.pevSupabase;
 let user = null;
 let quiz = [];
 let sending = false;
+let currentSubject = "";
 
 const questionsBox = document.getElementById("questions");
 const result = document.getElementById("result");
 const submit = document.getElementById("submit");
 const loadButton = document.getElementById("load");
+const attemptInfo = document.getElementById("attemptInfo");
+
+const MAX_ATTEMPTS = 3;
+const PASSING_GRADE = 7;
 
 function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -155,7 +167,62 @@ async function initialize() {
         "Sesión iniciada: " + user.email;
 }
 
+async function getAttempts(subject) {
+    const { count, error } = await db
+        .from("quiz_results")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", user.id)
+        .eq("subject", subject);
+
+    if (error) {
+        console.error(error);
+        return null;
+    }
+
+    return count ?? 0;
+}
+
+async function updateAttemptInfo(subject) {
+    const attempts = await getAttempts(subject);
+
+    if (attempts === null) {
+        attemptInfo.textContent =
+            "No se pudieron consultar los intentos.";
+        return null;
+    }
+
+    const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
+
+    attemptInfo.textContent =
+        `Intentos realizados: ${attempts}/3. ` +
+        `Intentos disponibles: ${remaining}.`;
+
+    if (remaining === 0) {
+        attemptInfo.textContent =
+            "Has agotado tus 3 intentos para esta materia.";
+    }
+
+    return remaining;
+}
+
 initialize();
+
+document.getElementById("subject").addEventListener("change", async () => {
+    const subject = document.getElementById("subject").value;
+
+    result.textContent = "";
+    submit.hidden = true;
+    quiz = [];
+    questionsBox.textContent =
+        "Selecciona cargar cuestionario para comenzar.";
+
+    if (!subject || !user) {
+        attemptInfo.textContent = "Selecciona una materia.";
+        return;
+    }
+
+    await updateAttemptInfo(subject);
+});
 
 loadButton.addEventListener("click", async () => {
     if (!user) return;
@@ -165,14 +232,32 @@ loadButton.addEventListener("click", async () => {
     result.textContent = "";
     submit.hidden = true;
     quiz = [];
+    currentSubject = "";
 
     if (!subject) {
         questionsBox.textContent = "Selecciona una materia.";
         return;
     }
 
-    questionsBox.textContent = "Cargando preguntas...";
     loadButton.disabled = true;
+
+    const remaining = await updateAttemptInfo(subject);
+
+    if (remaining === null) {
+        questionsBox.textContent =
+            "No se pudieron verificar tus intentos.";
+        loadButton.disabled = false;
+        return;
+    }
+
+    if (remaining <= 0) {
+        questionsBox.textContent =
+            "Ya no puedes realizar más intentos en esta materia.";
+        loadButton.disabled = false;
+        return;
+    }
+
+    questionsBox.textContent = "Cargando preguntas...";
 
     const { data, error } = await db.rpc(
         "get_quiz_questions",
@@ -192,6 +277,8 @@ loadButton.addEventListener("click", async () => {
             "Todavía no hay preguntas para esta materia.";
         return;
     }
+
+    currentSubject = subject;
 
     quiz = [...data]
         .sort(() => Math.random() - 0.5)
@@ -252,19 +339,23 @@ submit.addEventListener("click", async () => {
 
     sending = true;
     submit.disabled = true;
+    loadButton.disabled = true;
     result.textContent = "Corrigiendo cuestionario...";
 
     const { data, error } = await db.rpc("submit_quiz", {
-        p_subject: quiz[0].subject,
+        p_subject: currentSubject,
         p_answers: answers
     });
 
     sending = false;
     submit.disabled = false;
+    loadButton.disabled = false;
 
     if (error) {
         result.textContent =
             "No se pudo corregir: " + error.message;
+
+        await updateAttemptInfo(currentSubject);
         return;
     }
 
@@ -275,13 +366,23 @@ submit.addEventListener("click", async () => {
     }
 
     const finalResult = data[0];
+    const score = Number(finalResult.score);
+
+    const remaining = await updateAttemptInfo(currentSubject);
 
     result.textContent =
         `Resultado: ${finalResult.correct_answers}/` +
         `${finalResult.total_questions}. ` +
-        `Calificación: ${finalResult.score}/10.`;
+        `Calificación: ${score.toFixed(2)}/10. ` +
+        (score >= PASSING_GRADE
+            ? "¡Aprobaste esta evaluación!"
+            : "No alcanzaste la nota mínima de 7/10.") +
+        (remaining !== null
+            ? ` Intentos disponibles: ${remaining}.`
+            : "");
 
     submit.hidden = true;
+    quiz = [];
 });
 
 document.getElementById("logout").addEventListener("click", async () => {
@@ -294,4 +395,6 @@ document.getElementById("logout").addEventListener("click", async () => {
 
 </body>
 </html>
+
+
 
