@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estadísticas | PEV</title>
+<style>
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#19324d}
+header{background:#123d70;color:white;padding:24px 8%}
+main{max-width:1000px;margin:30px auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:25px}
+.card{background:white;padding:25px;border-radius:12px;box-shadow:0 3px 12px #0000000d}
+.number{font-size:35px;font-weight:bold;color:#1764a5;margin:12px 0}
+a{color:#1764a5}
+#message{padding:12px;background:white;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>PEV | Estadísticas</h1>
+<p>Panel de administración</p>
+</header>
+<main>
+<a href="dashboard.html">← Volver al panel</a>
+<h2>Resumen general de la plataforma</h2>
+<p id="message">Comprobando permisos...</p>
+
+<div class="grid">
+  <article class="card">
+    <h3>Usuarios registrados</h3>
+    <div class="number" id="users">—</div>
+  </article>
+  <article class="card">
+    <h3>Cursos creados</h3>
+    <div class="number" id="courses">—</div>
+  </article>
+  <article class="card">
+    <h3>Evaluaciones realizadas</h3>
+    <div class="number" id="quizzes">—</div>
+  </article>
+  <article class="card">
+    <h3>Entregas de tareas</h3>
+    <div class="number" id="submissions">—</div>
+  </article>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script>
+const db = window.pevSupabase;
+const message = document.getElementById("message");
+
+async function countRows(table) {
+  const { count, error } = await db
+    .from(table)
+    .select("*", { count: "exact", head: true });
+
+  if (error) throw new Error(table + ": " + error.message);
+  return count ?? 0;
+}
+
+async function init() {
+  if (!db) {
+    message.textContent = "No se pudo conectar con PEV.";
+    return;
+  }
+
+  const { data: userData, error: userError } = await db.auth.getUser();
+  if (userError || !userData.user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  const { data: profile, error: profileError } = await db
+    .from("profiles")
+    .select("role")
+    .eq("id", userData.user.id)
+    .single();
+
+  if (profileError) throw profileError;
+
+  const role = String(profile.role || "").toLowerCase();
+  if (!["admin", "administrador"].includes(role)) {
+    message.textContent = "Acceso restringido: solo administradores.";
+    document.querySelector(".grid").hidden = true;
+    return;
+  }
+
+  message.textContent = "Estadísticas actualizadas.";
+
+  const tables = ["profiles", "courses", "quiz_results", "submissions"];
+  const results = await Promise.all(tables.map(countRows));
+
+  document.getElementById("users").textContent = results[0];
+  document.getElementById("courses").textContent = results[1];
+  document.getElementById("quizzes").textContent = results[2];
+  document.getElementById("submissions").textContent = results[3];
+}
+
+init().catch(error => {
+  message.textContent = "No se pudieron cargar las estadísticas: " + error.message;
+});
+</script>
+</body>
+</html>
